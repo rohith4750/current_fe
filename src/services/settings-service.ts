@@ -1,163 +1,292 @@
 import api from './api';
 
-export interface AppSettings {
-  company: {
-    name: string;
-    address: string;
-    phone: string;
+export interface UserSettings {
+  account: {
     email: string;
-    website: string;
-    logo?: string;
-    gstNumber: string;
-    panNumber: string;
-  };
-  billing: {
-    defaultPaymentMode: 'cash' | 'debit';
-    enableGST: boolean;
-    defaultGSTRate: number;
-    billPrefix: string;
-    autoGenerateBillNumber: boolean;
-    enableDiscounts: boolean;
-    maxDiscountPercentage: number;
-  };
-  inventory: {
-    enableLowStockAlerts: boolean;
-    lowStockThreshold: number;
-    enableAutoReorder: boolean;
-    reorderThreshold: number;
-    enableBarcodeScanning: boolean;
-  };
-  notifications: {
-    emailNotifications: boolean;
-    smsNotifications: boolean;
-    lowStockAlerts: boolean;
-    paymentReminders: boolean;
-    attendanceReminders: boolean;
+    phone: string;
+    language: string;
+    timezone: string;
   };
   security: {
+    twoFactorEnabled: boolean;
     sessionTimeout: number;
-    passwordPolicy: {
-      minLength: number;
-      requireUppercase: boolean;
-      requireLowercase: boolean;
-      requireNumbers: boolean;
-      requireSpecialChars: boolean;
-    };
-    twoFactorAuth: boolean;
-    loginAttempts: number;
+    passwordExpiryDays: number;
+    loginNotifications: boolean;
+  };
+  notifications: {
+    email: boolean;
+    push: boolean;
+    sms: boolean;
+    marketing: boolean;
+    updates: boolean;
+    security: boolean;
+  };
+  appearance: {
+    theme: 'light' | 'dark' | 'auto';
+    primaryColor: string;
+    fontSize: number;
+    compactMode: boolean;
+  };
+  privacy: {
+    profileVisibility: 'public' | 'private' | 'friends';
+    activityStatus: boolean;
+    dataSharing: boolean;
+    analytics: boolean;
   };
 }
 
+export interface PasswordChangeRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ProfileUpdateRequest {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  address?: string;
+  company?: string;
+  position?: string;
+  department?: string;
+}
+
 export const settingsService = {
-  // Get all application settings
-  getSettings: async (): Promise<AppSettings> => {
-    const response = await api.get('/settings');
-    return response.data;
+  /**
+   * Get user settings
+   */
+  async getUserSettings(userId: string): Promise<UserSettings> {
+    try {
+      const response = await api.get(`/users/${userId}/settings`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching user settings:', error);
+      throw new Error('Failed to fetch user settings');
+    }
   },
 
-  // Update company settings
-  updateCompanySettings: async (settings: Partial<AppSettings['company']>): Promise<AppSettings['company']> => {
-    const response = await api.put('/settings/company', settings);
-    return response.data;
+  /**
+   * Update user settings
+   */
+  async updateUserSettings(userId: string, settings: Partial<UserSettings>): Promise<UserSettings> {
+    try {
+      const response = await api.put(`/users/${userId}/settings`, settings);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating user settings:', error);
+      throw new Error('Failed to update user settings');
+    }
   },
 
-  // Update billing settings
-  updateBillingSettings: async (settings: Partial<AppSettings['billing']>): Promise<AppSettings['billing']> => {
-    const response = await api.put('/settings/billing', settings);
-    return response.data;
+  /**
+   * Change user password
+   */
+  async changePassword(userId: string, passwordData: PasswordChangeRequest): Promise<void> {
+    try {
+      await api.post(`/users/${userId}/change-password`, passwordData);
+    } catch (error) {
+      console.error('Error changing password:', error);
+      throw new Error('Failed to change password');
+    }
   },
 
-  // Update inventory settings
-  updateInventorySettings: async (settings: Partial<AppSettings['inventory']>): Promise<AppSettings['inventory']> => {
-    const response = await api.put('/settings/inventory', settings);
-    return response.data;
+  /**
+   * Enable/disable two-factor authentication
+   */
+  async toggleTwoFactor(userId: string, enabled: boolean): Promise<void> {
+    try {
+      await api.post(`/users/${userId}/two-factor`, { enabled });
+    } catch (error) {
+      console.error('Error toggling two-factor authentication:', error);
+      throw new Error('Failed to toggle two-factor authentication');
+    }
   },
 
-  // Update notification settings
-  updateNotificationSettings: async (settings: Partial<AppSettings['notifications']>): Promise<AppSettings['notifications']> => {
-    const response = await api.put('/settings/notifications', settings);
-    return response.data;
+  /**
+   * Update notification preferences
+   */
+  async updateNotificationPreferences(
+    userId: string,
+    preferences: Partial<UserSettings['notifications']>
+  ): Promise<UserSettings['notifications']> {
+    try {
+      const response = await api.patch(`/users/${userId}/notifications`, preferences);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating notification preferences:', error);
+      throw new Error('Failed to update notification preferences');
+    }
   },
 
-  // Update security settings
-  updateSecuritySettings: async (settings: Partial<AppSettings['security']>): Promise<AppSettings['security']> => {
-    const response = await api.put('/settings/security', settings);
-    return response.data;
+  /**
+   * Update appearance settings
+   */
+  async updateAppearanceSettings(
+    userId: string,
+    appearance: Partial<UserSettings['appearance']>
+  ): Promise<UserSettings['appearance']> {
+    try {
+      const response = await api.patch(`/users/${userId}/appearance`, appearance);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating appearance settings:', error);
+      throw new Error('Failed to update appearance settings');
+    }
   },
 
-  // Update logo
-  updateLogo: async (logoFile: File): Promise<{ logoUrl: string }> => {
-    const formData = new FormData();
-    formData.append('logo', logoFile);
-    
-    const response = await api.post('/settings/logo', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
+  /**
+   * Update privacy settings
+   */
+  async updatePrivacySettings(
+    userId: string,
+    privacy: Partial<UserSettings['privacy']>
+  ): Promise<UserSettings['privacy']> {
+    try {
+      const response = await api.patch(`/users/${userId}/privacy`, privacy);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating privacy settings:', error);
+      throw new Error('Failed to update privacy settings');
+    }
   },
 
-  // Get system information
-  getSystemInfo: async (): Promise<{
-    version: string;
-    lastUpdate: string;
-    databaseSize: string;
-    uptime: number;
-    memoryUsage: string;
-    diskUsage: string;
-  }> => {
-    const response = await api.get('/settings/system-info');
-    return response.data;
+  /**
+   * Delete user account
+   */
+  async deleteAccount(userId: string): Promise<void> {
+    try {
+      await api.delete(`/users/${userId}`);
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      throw new Error('Failed to delete account');
+    }
   },
 
-  // Backup database
-  backupDatabase: async (): Promise<{ downloadUrl: string; expiresAt: string }> => {
-    const response = await api.post('/settings/backup');
-    return response.data;
+  /**
+   * Export user data
+   */
+  async exportUserData(userId: string): Promise<Blob> {
+    try {
+      const response = await api.get(`/users/${userId}/export`, {
+        responseType: 'blob',
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error exporting user data:', error);
+      throw new Error('Failed to export user data');
+    }
   },
 
-  // Restore database
-  restoreDatabase: async (backupFile: File): Promise<{ message: string }> => {
-    const formData = new FormData();
-    formData.append('backup', backupFile);
-    
-    const response = await api.post('/settings/restore', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
+  /**
+   * Get account activity log
+   */
+  async getAccountActivity(userId: string, limit: number = 50): Promise<any[]> {
+    try {
+      const response = await api.get(`/users/${userId}/activity`, {
+        params: { limit },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching account activity:', error);
+      throw new Error('Failed to fetch account activity');
+    }
   },
 
-  // Export settings
-  exportSettings: async (format: 'json' | 'yaml' = 'json'): Promise<Blob> => {
-    const response = await api.get('/settings/export', {
-      params: { format },
-      responseType: 'blob'
-    });
-    return response.data;
+  /**
+   * Update language preference
+   */
+  async updateLanguage(userId: string, language: string): Promise<void> {
+    try {
+      await api.patch(`/users/${userId}/language`, { language });
+    } catch (error) {
+      console.error('Error updating language:', error);
+      throw new Error('Failed to update language');
+    }
   },
 
-  // Import settings
-  importSettings: async (settingsFile: File): Promise<{ message: string; importedSettings: Partial<AppSettings> }> => {
-    const formData = new FormData();
-    formData.append('settings', settingsFile);
-    
-    const response = await api.post('/settings/import', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
+  /**
+   * Update timezone preference
+   */
+  async updateTimezone(userId: string, timezone: string): Promise<void> {
+    try {
+      await api.patch(`/users/${userId}/timezone`, { timezone });
+    } catch (error) {
+      console.error('Error updating timezone:', error);
+      throw new Error('Failed to update timezone');
+    }
   },
 
-  // Reset settings to default
-  resetSettings: async (): Promise<{ message: string }> => {
-    const response = await api.post('/settings/reset');
-    return response.data;
-  }
+  /**
+   * Get available languages
+   */
+  async getAvailableLanguages(): Promise<Array<{ code: string; name: string; nativeName: string }>> {
+    try {
+      const response = await api.get('/languages');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching available languages:', error);
+      throw new Error('Failed to fetch available languages');
+    }
+  },
+
+  /**
+   * Get available timezones
+   */
+  async getAvailableTimezones(): Promise<Array<{ value: string; label: string; offset: string }>> {
+    try {
+      const response = await api.get('/timezones');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching available timezones:', error);
+      throw new Error('Failed to fetch available timezones');
+    }
+  },
+
+  /**
+   * Reset settings to default
+   */
+  async resetSettingsToDefault(userId: string): Promise<UserSettings> {
+    try {
+      const response = await api.post(`/users/${userId}/settings/reset`);
+      return response.data;
+    } catch (error) {
+      console.error('Error resetting settings:', error);
+      throw new Error('Failed to reset settings');
+    }
+  },
+
+  /**
+   * Backup settings
+   */
+  async backupSettings(userId: string): Promise<Blob> {
+    try {
+      const response = await api.get(`/users/${userId}/settings/backup`, {
+        responseType: 'blob',
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error backing up settings:', error);
+      throw new Error('Failed to backup settings');
+    }
+  },
+
+  /**
+   * Restore settings from backup
+   */
+  async restoreSettings(userId: string, backupFile: File): Promise<UserSettings> {
+    try {
+      const formData = new FormData();
+      formData.append('backup', backupFile);
+      
+      const response = await api.post(`/users/${userId}/settings/restore`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error restoring settings:', error);
+      throw new Error('Failed to restore settings');
+    }
+  },
 };
-
-export default settingsService;
 

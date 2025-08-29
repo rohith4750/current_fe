@@ -6,7 +6,6 @@ import {
   Receipt,
   LocalShipping,
   Payment,
-  Schedule,
   AdminPanelSettings,
   Assessment,
   Settings as SettingsIcon,
@@ -21,10 +20,11 @@ import Products from "../pages/products";
 import Bills from "../pages/bills";
 import Stock from "../pages/stock";
 import Payments from "../pages/payments";
-import Attendance from "../pages/attendance";
+
 import Users from "../pages/users";
 import Reports from "../pages/reports";
 import Settings from "../pages/settings";
+import Profile from "../pages/profile";
 
 // Route configuration with role-based access
 export const routeConfig: RouteConfig[] = [
@@ -70,13 +70,7 @@ export const routeConfig: RouteConfig[] = [
     permission: "read_payment",
     component: Payments,
   },
-  {
-    path: "/attendance",
-    label: "Attendance",
-    icon: Schedule,
-    permission: "read_attendance",
-    component: Attendance,
-  },
+
   {
     path: "/users",
     label: "Users",
@@ -100,6 +94,7 @@ export const routeConfig: RouteConfig[] = [
     permission: "read_dashboard",
     component: Settings,
   },
+
 ];
 
 // Group routes by role

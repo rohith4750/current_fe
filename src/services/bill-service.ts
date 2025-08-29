@@ -149,6 +149,12 @@ export const billService = {
     return response.data;
   },
 
+  // Update bill payment status
+  updateBillPaymentStatus: async (id: string, paymentStatus: string): Promise<Bill> => {
+    const response = await api.patch(`/bills/${id}/payment-status`, { paymentStatus });
+    return response.data;
+  },
+
   // Get bill statistics
   getBillStatistics: async (): Promise<{
     totalBills: number;

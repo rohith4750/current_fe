@@ -40,26 +40,46 @@ const Dashboard: React.FC = () => {
     {
       refetchInterval: 300000, // Refresh every 5 minutes
       staleTime: 300000,
+      retry: 3, // Retry failed requests
+      retryDelay: 1000, // Wait 1 second between retries
+      onError: (error) => {
+        console.error('Dashboard data fetch error:', error);
+      }
     }
   );
 
   // Fetch summary data
-  const { data: summary } = useQuery(
+  const { data: summary, error: summaryError } = useQuery(
     ['dashboard-summary', refreshKey],
     dashboardService.getDashboardSummary,
     {
       refetchInterval: 300000,
       staleTime: 300000,
+      retry: 3,
+      retryDelay: 1000,
+      onError: (error) => {
+        console.error('Dashboard summary fetch error:', error);
+      }
     }
   );
 
+  // Debug logging
+  useEffect(() => {
+    console.log('Dashboard data:', dashboardData);
+    console.log('Summary data:', summary);
+    console.log('Dashboard error:', error);
+    console.log('Summary error:', summaryError);
+  }, [dashboardData, summary, error, summaryError]);
+
   const handleRefresh = () => {
+    console.log('Refreshing dashboard data...');
     setRefreshKey(prev => prev + 1);
     refetch();
   };
 
   const handleExportReport = async () => {
     try {
+      console.log('Exporting dashboard report...');
       const blob = await dashboardService.exportDashboardReport('pdf');
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -76,16 +96,56 @@ const Dashboard: React.FC = () => {
     return <Loading text="Loading dashboard..." size="large" />;
   }
 
-  if (error) {
+  // Show error if both main data and summary fail
+  if (error && summaryError) {
     return (
-      <Alert severity="error" sx={{ m: 2 }}>
-        Failed to load dashboard data. Please try again.
-      </Alert>
+      <Box sx={{ p: 3 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          Failed to load dashboard data. Please check your connection and try again.
+        </Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <Typography variant="body2">
+            <strong>Debug Info:</strong>
+          </Typography>
+          <Typography variant="body2">
+            Dashboard Error: {String(error)}
+          </Typography>
+          <Typography variant="body2">
+            Summary Error: {String(summaryError)}
+          </Typography>
+        </Alert>
+        <Button 
+          variant="contained" 
+          onClick={handleRefresh}
+          startIcon={<Refresh />}
+        >
+          Retry
+        </Button>
+      </Box>
     );
   }
 
-  const data = dashboardData as DashboardData;
-  const summaryData = summary as DashboardSummary;
+  // Use fallback data if main data fails but summary works
+  const data = dashboardData || {
+    summary: summary || {
+      totalSales: 0,
+      totalBills: 0,
+      pendingBills: 0,
+      totalCustomers: 0,
+      lowStockProducts: 0
+    },
+    recentBills: [],
+    topProducts: [],
+    monthlySales: []
+  };
+  
+  const summaryData = summary || data.summary || {
+    totalSales: 0,
+    totalBills: 0,
+    pendingBills: 0,
+    totalCustomers: 0,
+    lowStockProducts: 0
+  };
 
   return (
     <Box sx={{ 

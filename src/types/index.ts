@@ -167,6 +167,7 @@ export interface Bill {
   billDate: string;
   dueDate?: string;
   paymentMode: 'cash' | 'debit' | 'card' | 'upi';
+  paymentStatus: PaymentStatus; // Add payment status field
   subtotal: number;
   discountAmount: number;
   cgstAmount: number;
@@ -201,6 +202,7 @@ export interface CreateBillData {
   customerId: string;
   items: CreateBillItemData[];
   paymentMode: 'cash' | 'debit' | 'card' | 'upi';
+  paymentStatus: PaymentStatus; // Add payment status field
   discountAmount?: number;
   dueDate?: string;
   notes?: string;
@@ -219,8 +221,10 @@ export interface CreateQuickBillData {
   customerEmail?: string;
   customerAddress?: string;
   items: CreateBillItemData[];
-  paymentMode: 'cash' | 'debit' | 'card' | 'upi';
+  paymentMode: 'cash' | 'debit' | 'card' | 'upi' | 'credit';
+  paymentStatus: PaymentStatus; // Add payment status field
   discountAmount?: number;
+  dueDate?: string; // Add due date for credit bills
   notes?: string;
 }
 
@@ -332,11 +336,13 @@ export interface Payment {
   bill: Bill;
   customerId: string;
   customer: Customer;
-  type: 'received' | 'refund';
+  type: 'received' | 'refund' | 'credit';
   amount: number;
+  creditAmount?: number; // New field for credit payments
+  creditDueDate?: string; // New field for credit due date
   paymentMethod: 'cash' | 'card' | 'bank_transfer' | 'upi';
   reference: string;
-  status: 'pending' | 'completed' | 'failed';
+  status: 'pending' | 'completed' | 'failed' | 'credit' | 'partial_paid' | 'fully_paid';
   receivedById: string;
   receivedBy: User;
   paymentDate: string;
@@ -347,11 +353,152 @@ export interface Payment {
 export interface CreatePaymentData {
   billId: string;
   amount: number;
+  creditAmount?: number; // New field for credit payments
+  creditDueDate?: string; // New field for credit due date
   paymentMethod: 'cash' | 'card' | 'bank_transfer' | 'upi';
   reference: string;
   notes?: string;
 }
 
+// New Credit Payment Interface
+export interface CreateCreditPaymentData {
+  customerId: string;
+  billId?: string;
+  amount: number;
+  creditAmount: number;
+  creditDueDate: string;
+  notes?: string;
+}
+
+// Enhanced Payment Status Types
+export type PaymentStatus = 
+  | 'pending' 
+  | 'completed' 
+  | 'failed' 
+  | 'cancelled' 
+  | 'credit' 
+  | 'partial_paid' 
+  | 'fully_paid';
+
+export type BillStatus = 
+  | 'pending' 
+  | 'paid' 
+  | 'partial' 
+  | 'cancelled' 
+  | 'credit' 
+  | 'credit_partial' 
+  | 'overdue';
+
+// Payment Status Dashboard Interface
+export interface PaymentStatusDashboard {
+  payments: {
+    total: number;
+    totalAmount: number;
+    totalCreditAmount: number;
+    byStatus: {
+      completed: { count: number; amount: number };
+      credit: { count: number; amount: number };
+      partial_paid: { count: number; amount: number };
+      fully_paid: { count: number; amount: number };
+      pending: { count: number; amount: number };
+      failed: { count: number; amount: number };
+      cancelled: { count: number; amount: number };
+    };
+  };
+  bills: {
+    total: number;
+    totalAmount: number;
+    totalPaidAmount: number;
+    totalBalanceAmount: number;
+    byStatus: {
+      paid: { count: number; amount: number };
+      partial: { count: number; amount: number };
+      credit: { count: number; amount: number };
+      credit_partial: { count: number; amount: number };
+      overdue: { count: number; amount: number };
+      pending: { count: number; amount: number };
+      cancelled: { count: number; amount: number };
+    };
+  };
+  customers: {
+    total: number;
+    totalCreditBalance: number;
+    customersWithCredit: number;
+  };
+}
+
+// Credit Payment Interface
+export interface CreditPayment {
+  id: string;
+  paymentNumber: string;
+  customerId: string;
+  billId?: string;
+  amount: number;
+  creditAmount: number;
+  status: PaymentStatus;
+  type: string;
+  paymentDate: string;
+  creditDueDate?: string;
+  notes?: string;
+  customer?: Customer;
+  bill?: Bill;
+}
+
+// Customer Credit Summary Interface
+export interface CustomerCreditSummary {
+  customer: {
+    id: string;
+    name: string;
+    currentBalance: number;
+    lastPaymentDate?: string;
+  };
+  creditPayments: {
+    overdue: CreditPayment[];
+    upcoming: CreditPayment[];
+    completed: CreditPayment[];
+  };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
+
+// Overdue Payments Interface
+export interface OverduePaymentsResponse {
+  overduePayments: CreditPayment[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
+
+// Upcoming Payments Interface
+export interface UpcomingPaymentsResponse {
+  upcomingPayments: CreditPayment[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
+
+// Payment Summary Interface
+export interface PaymentSummary {
+  totalPayments: number;
+  totalAmount: number;
+  totalCreditAmount: number;
+  totalPaidAmount: number;
+  totalBalanceAmount: number;
+  paymentsByStatus: Record<PaymentStatus, { count: number; amount: number }>;
+  paymentsByMethod: Record<string, { count: number; amount: number }>;
+}
+
+// Payment Query Parameters
 export interface PaymentQueryParams {
   page?: number;
   limit?: number;
@@ -360,6 +507,8 @@ export interface PaymentQueryParams {
   paymentMethod?: string;
   startDate?: string;
   endDate?: string;
+  customerId?: string;
+  overdue?: boolean;
 }
 
 // Attendance Types
@@ -469,8 +618,11 @@ export interface ApiResponse<T> {
 }
 
 export interface ValidationError {
-  field: string;
-  message: string;
+  type: string;
+  value: string;
+  msg: string;
+  path: string;
+  location: string;
 }
 
 export interface ApiError {
@@ -538,4 +690,150 @@ export interface RoleBasedRoutes {
   admin: RouteConfig[];
   worker: RouteConfig[];
   common: RouteConfig[];
+}
+
+// GST Configuration Types
+export interface GstConfig {
+  id: string;
+  name: string;
+  description: string;
+  category: 'goods' | 'services' | 'both';
+  gstType: 'cgst_sgst' | 'igst' | 'exempt' | 'nil';
+  cgstRate: number;
+  sgstRate: number;
+  igstRate: number;
+  cessRate: number;
+  hsnCode?: string;
+  sacCode?: string;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  isDefault: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateGstConfigData {
+  name: string;
+  description: string;
+  category: 'goods' | 'services' | 'both';
+  gstType: 'cgst_sgst' | 'igst' | 'exempt' | 'nil';
+  cgstRate: number;
+  sgstRate: number;
+  igstRate: number;
+  cessRate: number;
+  hsnCode?: string;
+  sacCode?: string;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  isDefault?: boolean;
+}
+
+export interface UpdateGstConfigData extends Partial<CreateGstConfigData> {}
+
+// GST Calculation Types
+export interface GstCalculationInput {
+  amount: number;
+  gstConfigId: string;
+  discountPercentage?: number;
+  isInterState?: boolean;
+  customerState?: string;
+  businessState?: string;
+}
+
+export interface GstCalculationResult {
+  taxableValue: number;
+  discountAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  cessAmount: number;
+  totalGstAmount: number;
+  totalAmount: number;
+  gstConfig: GstConfig;
+}
+
+export interface GstCalculationSummary {
+  totalTaxableValue: number;
+  totalDiscountAmount: number;
+  totalCgstAmount: number;
+  totalSgstAmount: number;
+  totalIgstAmount: number;
+  totalCessAmount: number;
+  totalGstAmount: number;
+  grandTotal: number;
+  isInterState: boolean;
+  supplyType: 'intra_state' | 'inter_state';
+}
+
+// Enhanced Quick Bill Types with GST and Payment Status
+export interface QuickBillGSTData extends CreateQuickBillData {
+  isGstInvoice: boolean;
+  gstInvoiceNumber?: string;
+  placeOfSupply: string;
+  reverseCharge: boolean;
+  ecommerceOperator: boolean;
+  customerGstNumber?: string;
+  customerPanNumber?: string;
+  businessGstNumber?: string;
+  businessPanNumber?: string;
+  itemGstConfigs: Record<string, string>; // itemId -> gstConfigId
+  itemDiscounts: Record<string, number>; // itemId -> discountPercentage
+  gstSummary?: GstCalculationSummary;
+}
+
+export interface QuickBillPaymentData extends QuickBillGSTData {
+  paymentStatus: PaymentStatus;
+  paymentMode: 'cash' | 'debit' | 'card' | 'upi' | 'credit';
+  paidAmount: number;
+  creditAmount?: number;
+  creditDueDate?: string;
+  creditNotes?: string;
+  creditTerms?: string;
+  paymentReference?: string;
+  paymentNotes?: string;
+}
+
+// Enhanced Bill Item Types with GST
+export interface BillItemGSTData extends CreateBillItemData {
+  gstConfigId: string;
+  discountPercentage: number;
+  taxableValue: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  cessAmount: number;
+  totalAmount: number;
+}
+
+// Enhanced Customer Types with GST and Payment Status
+export interface CustomerGSTData {
+  gstNumber?: string;
+  panNumber?: string;
+  stateCode: string;
+  stateName: string;
+  isInterStateSupplier: boolean;
+  taxCategory: 'registered' | 'unregistered' | 'composite';
+  compositionScheme: boolean;
+}
+
+export interface CustomerPaymentStatus {
+  currentBalance: number;
+  creditLimit: number;
+  availableCredit: number;
+  overdueAmount: number;
+  lastPaymentDate?: string;
+  lastPaymentAmount?: number;
+  paymentHistory: Array<{
+    date: string;
+    amount: number;
+    type: 'payment' | 'credit' | 'refund';
+    reference: string;
+  }>;
+}
+
+// Enhanced Customer Interface
+export interface CustomerEnhanced extends Customer {
+  gstData?: CustomerGSTData;
+  paymentStatus?: CustomerPaymentStatus;
 }

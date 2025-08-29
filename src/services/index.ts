@@ -32,6 +32,12 @@ export { default as dashboardService } from './dashboard-service';
 export { reportsService } from './reports-service';
 
 // Settings service
-export { default as settingsService } from './settings-service';
-export type { AppSettings } from './settings-service';
+export { settingsService } from './settings-service';
+export type { UserSettings } from './settings-service';
+
+// GST service
+export { gstService } from './gst-service';
+
+// Quick Bill GST and Payment services
+export { quickBillGSTAPI, quickBillPaymentAPI } from './quick-bill-gst-api';
 

@@ -26,16 +26,17 @@ import {
   TableHead,
   TableRow,
   TablePagination,
-  Fab,
+  Paper,
   Card,
   CardContent,
+  Fab,
   LinearProgress,
   Tabs,
   Tab,
   List,
   ListItem,
-  ListItemText,
   ListItemIcon,
+  ListItemText,
   Divider
 } from '@mui/material';
 import {
@@ -44,25 +45,29 @@ import {
   Edit,
   Delete,
   Visibility,
-  Inventory,
-  Warning,
-  TrendingUp,
-  TrendingDown,
-  Refresh,
+  FilterList,
   Download,
+  Refresh,
+  Inventory,
+  Category,
+  Warning,
+  Storage,
+  CheckCircle,
+  Error,
+  LocalOffer,
+  AttachMoney,
   LocalShipping,
   ShoppingCart,
   Build,
-  CheckCircle,
-  Error,
-  Info
+  TrendingUp
 } from '@mui/icons-material';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { stockService, productService } from '../../services';
-import { StockMovement, Product, StockItem } from '../../types';
+import { stockService } from '../../services';
+import { StockItem, CreateStockItemData, UpdateStockItemData, Category as CategoryType, StockItemQueryParams, StockMovement } from '../../types';
 import Loading from '../../components/common/loading';
 import CustomCard from '../../components/common/custom-card';
 import CustomButton from '../../components/common/custom-button';
+import PageTemplate from '../../components/common/page-template';
 
 interface StockMovementFormData {
   stockItemId: string;

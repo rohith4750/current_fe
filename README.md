@@ -1,441 +1,247 @@
-# 🔌 Electrical Shop Management System - Frontend
+# Frontend API Documentation
 
-A modern, responsive React application for managing an electrical shop with role-based access control, built using Material-UI v5 and React 18.
+Complete documentation for all frontend API endpoints, request bodies, and responses.
 
-## 🎯 Features
+## Base Configuration
 
-- **Role-Based Access Control**: Admin and Worker roles with different permissions
-- **Modern UI/UX**: Material-UI v5 with custom theme and responsive design
-- **Authentication System**: JWT-based authentication with protected routes
-- **Dashboard**: Role-based dashboard with key metrics and recent activity
-- **Component Library**: Reusable, customizable components
-- **TypeScript**: Full type safety and better development experience
-- **Performance Optimized**: Lazy loading, code splitting, and React Query integration
+- **Base URL:** `http://localhost:3000/api`
+- **Headers:** `Content-Type: application/json`, `Authorization: Bearer {token}`
+- **Auth:** Automatic token handling with 401 redirect to login
 
-## 🚀 Tech Stack
+## Authentication API
 
-- **React**: 18.2.0
-- **TypeScript**: 5.0.0+
-- **Material-UI (MUI)**: 5.14.0+
-- **React Router**: 6.15.0
-- **React Query**: 3.39.0
-- **React Hook Form**: 7.45.0
-- **Axios**: 1.5.0
-- **Date-fns**: 2.30.0
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/auth/login` | POST | `{email, password}` | `{user, token, refreshToken}` |
+| `/auth/register` | POST | `{firstName, lastName, email, phone, password, role, baseSalary, joiningDate, address, emergencyContact}` | `{user, token, refreshToken}` |
+| `/auth/logout` | POST | - | `void` |
+| `/auth/refresh` | POST | - | `{token}` |
+| `/auth/profile` | GET | - | `{user}` |
+| `/auth/profile` | PUT | `{firstName?, lastName?, phone?, address?, emergencyContact?}` | `{user}` |
 
-## 📁 Project Structure
+## Bills API
 
-```
-src/
-├── components/           # Reusable UI components
-│   ├── common/          # Generic components (Button, Card, Loading)
-│   ├── forms/           # Form components (TextField, Select, DatePicker)
-│   ├── layout/          # Layout components (Layout, Sidebar, AuthLayout)
-│   └── data/            # Data display components (DataTable, StatusChip)
-├── pages/               # Page components
-│   ├── auth/            # Authentication pages (Login, Register)
-│   ├── dashboard/       # Dashboard page
-│   └── ...              # Other feature pages
-├── hooks/               # Custom React hooks
-├── services/            # API services
-├── store/               # State management (Context, Reducers)
-├── types/               # TypeScript type definitions
-├── utils/               # Utility functions
-├── constants/           # App constants
-└── theme/               # Material-UI theme configuration
-```
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/bills` | GET | Query: `{page?, limit?, status?, customerId?, startDate?, endDate?, search?}` | `{data: Bill[], pagination}` |
+| `/bills/{id}` | GET | - | `Bill` |
+| `/bills` | POST | `{customerId, items[], paymentMethod, notes?}` | `Bill` |
+| `/bills/quick` | POST | `{customerName, customerPhone, items[], paymentMethod}` | `Bill` |
+| `/bills/{id}` | PUT | Partial Bill data | `Bill` |
+| `/bills/{id}` | DELETE | - | `void` |
+| `/bills/search` | GET | Query: `{q}` | `Bill[]` |
+| `/bills/{id}/status` | PATCH | `{status}` | `Bill` |
+| `/bills/{id}/payment-status` | PATCH | `{paymentStatus}` | `Bill` |
+| `/bills/statistics` | GET | - | `{totalBills, pendingBills, paidBills, totalAmount, pendingAmount}` |
+| `/bills/{id}/pdf` | GET | - | `Blob` |
+| `/bills/{id}/send-email` | POST | `{email}` | `void` |
 
-## 🛠️ Installation & Setup
+## Customers API
 
-### Prerequisites
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/customers` | GET | Query: `{page?, limit?, type?, search?}` | `{data: Customer[], pagination}` |
+| `/customers/{id}` | GET | - | `Customer` |
+| `/customers` | POST | `{name, phone, email, address, type}` | `Customer` |
+| `/customers/{id}` | PUT | Partial Customer data | `Customer` |
+| `/customers/{id}` | DELETE | - | `void` |
+| `/customers/search` | GET | Query: `{q}` | `Customer[]` |
+| `/customers/{id}/balance` | PATCH | `{amount}` | `Customer` |
 
-- Node.js 18.0.0+
-- npm 9.0.0+ or Yarn 1.22.0+
+## Products & Stock API
 
-### Quick Start
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/stock` | GET | Query: `{page?, limit?, categoryId?, search?, lowStock?}` | `{data: StockItem[], pagination}` |
+| `/stock/{id}` | GET | - | `StockItem` |
+| `/stock` | POST | `{name, description, sku, categoryId, unitPrice, costPrice, currentStock, minimumStock, supplierId?}` | `StockItem` |
+| `/stock/{id}` | PUT | Partial StockItem data | `StockItem` |
+| `/stock/{id}` | DELETE | - | `void` |
+| `/products/search` | GET | Query: `{q}` | `Product[]` |
+| `/products/low-stock` | GET | - | `Product[]` |
+| `/products/{id}/stock` | PATCH | `{quantity}` | `Product` |
+| `/categories` | GET | - | `Category[]` |
+| `/categories` | POST | `{name, description}` | `Category` |
+| `/categories/{id}` | PUT | `{name?, description?}` | `Category` |
+| `/categories/{id}` | DELETE | - | `void` |
+| `/stock/movements` | GET | Query: `{page?, limit?, type?, startDate?, endDate?}` | `{data: StockMovement[], pagination}` |
+| `/stock/movements` | POST | `{stockItemId, type, quantity, reason, reference?}` | `StockMovement` |
+| `/stock/levels` | GET | - | `StockLevel[]` |
+| `/stock/alerts/low` | GET | - | `LowStockAlert[]` |
+| `/stock/statistics` | GET | - | `{totalProducts, lowStockProducts, outOfStockProducts, totalStockValue}` |
+| `/stock/export` | GET | Query: `{format}` | `Blob` |
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd electrical-shop-frontend
-   ```
+## Payments API
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/payments` | GET | Query: `{page?, limit?, customerId?, status?, type?, startDate?, endDate?}` | `{data: Payment[], pagination}` |
+| `/payments/{id}` | GET | - | `Payment` |
+| `/payments` | POST | `{billId, amount, method, reference?, notes?}` | `Payment` |
+| `/payments/{id}` | PUT | Partial Payment data | `Payment` |
+| `/payments/{id}` | DELETE | - | `void` |
+| `/payments/search` | GET | Query: `{q}` | `Payment[]` |
+| `/payments/{id}/status` | PATCH | `{status}` | `Payment` |
+| `/payments/{id}/process` | POST | - | `Payment` |
+| `/payments/{id}/refund` | POST | `{amount, reason}` | `Payment` |
+| `/payments/statistics` | GET | - | `{totalPayments, completedPayments, pendingPayments, failedPayments, totalAmount, receivedAmount, refundedAmount, averagePayment, paymentsThisMonth, amountThisMonth}` |
+| `/payments/{id}/receipt` | GET | - | `Blob` |
+| `/payments/{id}/send-receipt` | POST | `{email}` | `void` |
+| `/payments/export` | GET | Query: `{format}` | `Blob` |
+| `/payment-status/dashboard` | GET | Query: `{startDate?, endDate?}` | `PaymentStatusDashboard` |
+| `/payments/credit` | POST | `{customerId, amount, dueDate, notes?}` | `CreditPayment` |
+| `/payments/credit` | GET | Query: `{customerId?, overdue?, page?, limit?}` | `{creditPayments, pagination}` |
+| `/payment-status/{id}/mark-paid` | PATCH | `{notes?}` | `Payment` |
+| `/payment-status/overdue` | GET | Query: `{page, limit}` | `OverduePaymentsResponse` |
+| `/payment-status/upcoming` | GET | Query: `{page, limit}` | `UpcomingPaymentsResponse` |
+| `/payment-status/customer/{customerId}/credit` | GET | Query: `{page, limit}` | `CustomerCreditSummary` |
+| `/payments/summary` | GET | Query: `{startDate?, endDate?}` | `PaymentSummary` |
 
-3. **Environment Configuration**
-   ```bash
-   cp env.example .env.local
-   # Edit .env.local with your configuration
-   ```
+## GST API
 
-4. **Start development server**
-   ```bash
-   npm start
-   # or
-   yarn start
-   ```
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/gst/configs` | GET | - | `GstConfig[]` |
+| `/gst/configs/{id}` | GET | - | `GstConfig` |
+| `/gst/configs` | POST | `{name, rate, description?, isActive}` | `GstConfig` |
+| `/gst/configs/{id}` | PUT | `{name?, rate?, description?, isActive?}` | `GstConfig` |
+| `/gst/configs/{id}` | DELETE | - | `void` |
+| `/gst/calculate` | POST | `{amount, gstRate, discountPercentage?, isInterState?}` | `GstCalculationResult` |
+| `/gst/calculate-bill` | POST | `{items[], isInterState}` | `GstCalculationSummary` |
+| `/gst/validate` | POST | `{gstNumber}` | `{isValid, message?}` |
+| `/gst/validate-pan` | POST | `{panNumber}` | `{isValid, message?}` |
+| `/gst/state-codes` | GET | - | `{code, name}[]` |
+| `/gst/check-interstate` | POST | `{sellerState, buyerState}` | `{isInterState, supplyType}` |
 
-5. **Open your browser**
-   Navigate to `http://localhost:3000`
+## Users API
 
-## 🔧 Available Scripts
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/users` | GET | Query: `{page, limit, role?, search?}` | `{data: User[], pagination}` |
+| `/users/{id}` | GET | - | `{user}` |
+| `/users` | POST | `{firstName, lastName, email, phone, password, role, baseSalary, joiningDate, address, emergencyContact}` | `{message, user}` |
+| `/users/{id}` | PUT | Partial User data | `{message, user}` |
+| `/users/{id}/salary` | PATCH | `{baseSalary, currentSalary}` | `{message}` |
+| `/users/{id}/deactivate` | PATCH | - | `{message}` |
+| `/users/{id}` | DELETE | - | `{message}` |
+| `/users/{id}/profile` | GET | - | `any` |
+| `/users/{id}/profile` | PATCH | `any` | `any` |
+| `/users/{id}/avatar` | POST | `FormData` | `any` |
+| `/users/{id}/settings` | GET | - | `User` |
+| `/users/{id}/settings` | PUT | Partial User data | `{message, user}` |
 
-```bash
-# Development
-npm start          # Start development server
-npm run build      # Build for production
-npm run build:prod # Build for production (no source maps)
+## Attendance API
 
-# Testing
-npm test           # Run tests
-npm run test:watch # Run tests in watch mode
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/attendance` | GET | Query: `{page?, limit?, userId?, status?, startDate?, endDate?, month?, year?}` | `{data: Attendance[], pagination}` |
+| `/attendance/{id}` | GET | - | `Attendance` |
+| `/attendance` | POST | `{userId, date, status, checkInTime?, notes?}` | `Attendance` |
+| `/attendance/{id}` | PUT | Partial Attendance data | `Attendance` |
+| `/attendance/{id}` | DELETE | - | `void` |
+| `/attendance/statistics` | GET | Query: `{startDate?, endDate?, userId?}` | `{totalDays, presentDays, absentDays, halfDays, leaveDays, attendancePercentage}` |
+| `/attendance/export` | GET | Query: `{format, ...params}` | `Blob` |
+| `/attendance/bulk` | POST | `{updates[]}` | `Attendance[]` |
 
-# Code Quality
-npm run lint       # Run ESLint
-npm run lint:fix   # Fix ESLint issues
-npm run type-check # TypeScript type checking
+## Dashboard API
 
-# Build & Deploy
-npm run build      # Build for production
-npm run eject      # Eject from Create React App
-```
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/overview` | GET | - | `DashboardData` |
+| `/summary` | GET | - | `DashboardSummary` |
+| `/sales` | GET | Query: `{year?, startDate?, endDate?}` | `MonthlySale[]` or Sales Analytics |
+| `/low-stock` | GET | - | `LowStockAlert[]` |
+| `/customers` | GET | - | `CustomerAnalytics` |
+| `/stock` | GET | - | `StockAnalytics` |
+| `/overview/export` | GET | Query: `{format}` | `Blob` |
 
-## 🎨 Design System
+## Reports API
 
-### Color Palette
-- **Primary**: Blue (#1976d2)
-- **Secondary**: Pink/Red (#dc004e)
-- **Success**: Green (#2e7d32)
-- **Warning**: Orange (#ed6c02)
-- **Error**: Red (#d32f2f)
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/reports/sales` | GET | Query: `{startDate, endDate, groupBy?}` | `{summary, data}` |
+| `/reports/customers` | GET | Query: `{startDate?, endDate?, type?}` | `{summary, topCustomers, customerGrowth}` |
+| `/reports/inventory` | GET | - | `{summary, stockLevels, stockMovements}` |
+| `/reports/financial` | GET | Query: `{startDate, endDate}` | `{summary, revenueBreakdown, monthlyTrends}` |
+| `/reports/employees` | GET | Query: `{startDate?, endDate?, userId?}` | `{summary, attendanceData, performanceData}` |
+| `/reports/payments` | GET | Query: `{startDate?, endDate?, status?}` | `{summary, paymentMethods, dailyPayments}` |
+| `/reports/tax` | GET | Query: `{startDate, endDate}` | `{summary, monthlyTax, taxByProduct}` |
+| `/reports/{reportType}/export` | GET | Query: `{format, ...params}` | `Blob` |
+| `/reports/custom` | POST | `{reportType, filters, columns, sortBy?, sortOrder?}` | `any` |
+| `/reports/templates` | GET | - | `ReportTemplate[]` |
+| `/reports/schedule` | POST | `{templateId, parameters, schedule, email, format}` | `{id, message}` |
 
-### Typography Scale
-- **h1**: 2.5rem (40px) - Page titles
-- **h2**: 2rem (32px) - Section headers
-- **h3**: 1.75rem (28px) - Subsection headers
-- **h4**: 1.5rem (24px) - Card titles
-- **h5**: 1.25rem (20px) - Form labels
-- **h6**: 1rem (16px) - Small headers
+## Settings API
 
-## 🔐 Authentication & Authorization
+| Endpoint | Method | Request Body | Response |
+|----------|--------|--------------|----------|
+| `/users/{userId}/settings` | GET | - | `UserSettings` |
+| `/users/{userId}/settings` | PUT | Partial UserSettings | `UserSettings` |
+| `/users/{userId}/change-password` | POST | `{currentPassword, newPassword}` | `void` |
+| `/users/{userId}/two-factor` | POST | `{enabled}` | `void` |
+| `/users/{userId}/notifications` | PATCH | Partial notification settings | `NotificationSettings` |
+| `/users/{userId}/appearance` | PATCH | Partial appearance settings | `AppearanceSettings` |
+| `/users/{userId}/privacy` | PATCH | Partial privacy settings | `PrivacySettings` |
+| `/users/{userId}/export` | GET | - | `Blob` |
+| `/users/{userId}/activity` | GET | Query: `{limit}` | `any[]` |
+| `/users/{userId}/language` | PATCH | `{language}` | `void` |
+| `/users/{userId}/timezone` | PATCH | `{timezone}` | `void` |
+| `/languages` | GET | - | `{code, name, nativeName}[]` |
+| `/timezones` | GET | - | `{value, label, offset}[]` |
+| `/users/{userId}/settings/reset` | POST | - | `UserSettings` |
+| `/users/{userId}/settings/backup` | GET | - | `Blob` |
+| `/users/{userId}/settings/restore` | POST | `FormData` | `UserSettings` |
 
-### User Roles
-- **Admin**: Full system access with all permissions
-- **Worker**: Limited access to operational features
+## Data Types
 
-### Permission System
-- `create_user`, `read_user`, `update_user`, `delete_user`
-- `create_customer`, `read_customer`, `update_customer`, `delete_customer`
-- `create_product`, `read_product`, `update_product`, `delete_product`
-- `create_bill`, `read_bill`, `update_bill`, `delete_bill`
-- And more...
+### Common Types
+- **User:** `{id, firstName, lastName, email, phone, role, isActive, baseSalary, currentSalary, joiningDate, address, emergencyContact, fullName, createdAt, updatedAt}`
+- **Customer:** `{id, name, phone, email, address, type, currentBalance, creditLimit?, lastPaymentDate?, notes?, gstNumber?, panNumber?, isActive, createdAt, updatedAt}`
+- **Bill:** `{id, customerId, items[], totalAmount, gstAmount, discountAmount, paymentStatus, createdAt, updatedAt}`
+- **Payment:** `{id, billId, amount, method, status, reference?, notes?, createdAt, updatedAt}`
+- **StockItem:** `{id, name, description, sku, categoryId, unitPrice, costPrice, currentStock, minimumStock, supplierId?, createdAt, updatedAt}`
 
-### Protected Routes
+### Pagination Response
 ```typescript
-<ProtectedRoute 
-  requiredPermissions={['read_user']} 
-  requiredRole="admin"
->
-  <UserManagement />
-</ProtectedRoute>
-```
-
-## 🧩 Component Library
-
-### Common Components
-- **CustomButton**: Enhanced button with loading states and custom colors
-- **CustomCard**: Card component with title, subtitle, and actions
-- **Loading**: Loading spinner with different sizes and fullScreen option
-
-### Form Components
-- **CustomTextField**: Enhanced text input with validation
-- **CustomSelect**: Dropdown selection component
-- **CustomDatePicker**: Date selection component
-
-### Layout Components
-- **Layout**: Main application layout with sidebar
-- **Sidebar**: Navigation sidebar with role-based menu
-- **AuthLayout**: Authentication pages layout
-
-## 📱 Responsive Design
-
-The application is built with a mobile-first approach using Material-UI's responsive breakpoints:
-
-- **xs**: 0px - Extra small devices (phones)
-- **sm**: 600px - Small devices (tablets)
-- **md**: 900px - Medium devices (small laptops)
-- **lg**: 1200px - Large devices (desktops)
-- **xl**: 1536px - Extra large devices (large desktops)
-
-## 🔌 API Integration
-
-### Base Configuration
-```typescript
-const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:3000/api',
-  timeout: 10000,
-  headers: { 'Content-Type': 'application/json' }
-});
-```
-
-### Authentication
-- JWT tokens stored in localStorage
-- Automatic token refresh
-- Request/response interceptors for error handling
-
-### Service Layer
-- Organized by feature (auth, users, customers, products, etc.)
-- Type-safe API calls
-- Error handling and validation
-
-## 🚀 Performance Optimization
-
-### Code Splitting
-- Lazy loading of pages and components
-- Route-based code splitting
-- Dynamic imports for better performance
-
-### React Query Integration
-- Efficient data fetching and caching
-- Background updates and synchronization
-- Optimistic updates for better UX
-
-### Memoization
-- React.memo for expensive components
-- useCallback and useMemo for performance
-- Virtual scrolling for large data sets
-
-## 🧪 Testing
-
-### Testing Stack
-- **Jest**: Unit testing framework
-- **React Testing Library**: Component testing
-- **MSW**: API mocking
-- **Cypress**: E2E testing (planned)
-
-### Running Tests
-```bash
-npm test           # Run all tests
-npm run test:watch # Run tests in watch mode
-npm run test:coverage # Run tests with coverage
-```
-
-## 📦 Build & Deployment
-
-### Production Build
-```bash
-npm run build
-```
-
-### Environment Variables
-```bash
-# .env.production
-REACT_APP_API_URL=https://api.yourshop.com
-REACT_APP_ENV=production
-GENERATE_SOURCEMAP=false
-```
-
-### Deployment
-The application can be deployed to any static hosting service:
-- **Netlify**: Drag and drop build folder
-- **Vercel**: Connect GitHub repository
-- **AWS S3**: Upload build files
-- **Firebase Hosting**: Use Firebase CLI
-
-## 🔧 Development Guidelines
-
-### Code Style
-- Use TypeScript for all new code
-- Follow ESLint and Prettier configuration
-- Use functional components with hooks
-- Implement proper error boundaries
-
-### Component Structure
-```typescript
-// Component file structure
-interface ComponentProps {
-  // Props interface
+{
+  data: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
 }
-
-const Component: React.FC<ComponentProps> = ({ prop1, prop2 }) => {
-  // Hooks and state
-  // Event handlers
-  // Render logic
-};
-
-export default Component;
 ```
 
-### State Management
-- Use React Context for global state
-- React Query for server state
-- Local state with useState for component-specific data
-- useReducer for complex state logic
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-1. **Port already in use**
-   ```bash
-   # Kill process on port 3000
-   npx kill-port 3000
-   ```
-
-2. **TypeScript errors**
-   ```bash
-   npm run type-check
-   ```
-
-3. **Build failures**
-   ```bash
-   rm -rf node_modules package-lock.json
-   npm install
-   ```
-
-4. **Authentication issues**
-   - Clear localStorage
-   - Check API endpoint configuration
-   - Verify JWT token format
-
-## 📚 Additional Resources
-
-- [Material-UI Documentation](https://mui.com/)
-- [React Documentation](https://reactjs.org/)
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
-- [React Query Documentation](https://react-query.tanstack.com/)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-For support and questions:
-- Create an issue in the repository
-- Contact the development team
-- Check the documentation
-
----
-
-**Built with ❤️ using React, TypeScript, and Material-UI**
-
-# Frontend Application
-
-## Attendance Management System
-
-The attendance management system provides comprehensive tracking of employee attendance with the following API endpoints:
-
-### API Endpoints
-
-#### `GET /api/attendance`
-- **Purpose**: Retrieve attendance records with pagination and filtering
-- **Parameters**:
-  - `page`: Page number for pagination
-  - `limit`: Number of records per page
-  - `userId`: Filter by specific user
-  - `startDate`: Filter by start date (YYYY-MM-DD)
-  - `endDate`: Filter by end date (YYYY-MM-DD)
-  - `status`: Filter by attendance status (present, absent, half_day, leave)
-  - `search`: Search by employee name
-- **Response**: Paginated list of attendance records
-
-#### `POST /api/attendance`
-- **Purpose**: Mark new attendance or check-in
-- **Request Body**:
-  ```json
-  {
-    "userId": "string",
-    "date": "YYYY-MM-DD",
-    "status": "present|absent|half_day|leave",
-    "checkIn": "ISO-8601 timestamp (optional for non-present statuses)",
-    "checkOut": "ISO-8601 timestamp (optional)",
-    "notes": "string (optional)"
-  }
-  ```
-- **Response**: Created attendance record
-
-#### `GET /api/attendance/statistics`
-- **Purpose**: Get comprehensive attendance statistics
-- **Parameters**:
-  - `startDate`: Start date for statistics (YYYY-MM-DD)
-  - `endDate`: End date for statistics (YYYY-MM-DD)
-  - `userId`: User ID for user-specific statistics
-- **Response**: Attendance statistics including total days, present/absent counts, and percentage
-
-### Features
-
-- **Real-time Check-in/Check-out**: Employees can check in and out with timestamps
-- **Multiple Status Types**: Support for present, absent, half-day, and leave statuses
-- **Flexible Attendance Marking**: Mark attendance for any date with optional notes
-- **Comprehensive Statistics**: View attendance patterns and percentages
-- **Advanced Filtering**: Filter by date range, status, and employee
-- **Pagination**: Handle large numbers of attendance records efficiently
-- **Search Functionality**: Find specific attendance records quickly
-
-### Usage Examples
-
-#### Marking Attendance
+### Error Response
 ```typescript
-// Mark present attendance
-await attendanceService.markAttendance(
-  userId,
-  '2024-01-15',
-  'present',
-  'On time today'
-);
-
-// Mark absent
-await attendanceService.markAttendance(
-  userId,
-  '2024-01-16',
-  'absent',
-  'Called in sick'
-);
+{
+  error: string;
+  message: string;
+  statusCode: number;
+  timestamp: string;
+  errors?: any[];
+}
 ```
 
-#### Getting Statistics
-```typescript
-// Get monthly statistics
-const stats = await attendanceService.getAttendanceStatistics({
-  startDate: '2024-01-01',
-  endDate: '2024-01-31'
-});
-```
+## Error Handling
 
-#### Retrieving Records
-```typescript
-// Get paginated records with filters
-const records = await attendanceService.getAttendanceRecords({
-  page: 1,
-  limit: 20,
-  status: 'present',
-  startDate: '2024-01-01'
-});
-```
+- **401:** Token expired/invalid → Auto-redirect to login
+- **400:** Bad request → Validation errors
+- **404:** Not found → Resource doesn't exist
+- **422:** Validation error → Field-specific errors
+- **500:** Server error → Internal server issue
 
-## Getting Started
+## File Uploads
 
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Copy `env.example` to `.env` and configure your API URL
-4. Start the development server: `npm start`
+- **Images:** JPG, PNG, GIF (5MB max)
+- **Documents:** PDF, DOC, DOCX (10MB max)
+- **Reports:** CSV, Excel (25MB max)
 
-## Environment Variables
+## Development
 
-- `REACT_APP_API_URL`: Backend API base URL (default: http://localhost:3000/api)
-- `REACT_APP_ENV`: Environment (development/production)
-- `REACT_APP_VERSION`: Application version
+- **Environment:** `REACT_APP_API_URL=http://localhost:3000/api`
+- **Logging:** All API calls logged in development mode
+- **Type Safety:** Full TypeScript support with interfaces
+- **Fallbacks:** Graceful handling of missing endpoints

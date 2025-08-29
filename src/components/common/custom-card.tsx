@@ -1,100 +1,113 @@
 import React from 'react';
-import {
-  Card,
-  CardContent,
-  CardActions,
-  Typography,
-  Box,
-  CardProps
-} from '@mui/material';
-import { styled } from '@mui/material/styles';
+import { Box, Card, CardContent, Typography } from '@mui/material';
 
-// Custom card props interface
-interface CustomCardProps extends Omit<CardProps, 'variant'> {
+interface CustomCardProps {
+  children: React.ReactNode;
   title?: string;
   subtitle?: string;
-  actions?: React.ReactNode;
-  children: React.ReactNode;
-  elevation?: number;
-  variant?: 'elevation' | 'outlined';
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  variant?: 'default' | 'header' | 'search-filter';
+  [key: string]: any; // Allow additional props
 }
 
-// Styled card with custom elevation
-const StyledCard = styled(Card, {
-  shouldForwardProp: (prop) => !['customElevation'].includes(prop as string)
-})<{ customElevation?: number }>(({ theme, customElevation }) => ({
-  borderRadius: 12,
-  boxShadow: customElevation 
-    ? `0 ${customElevation}px ${customElevation * 2}px rgba(0,0,0,0.1)`
-    : '0 2px 8px rgba(0,0,0,0.1)',
-  transition: 'box-shadow 0.3s ease-in-out',
-  '&:hover': {
-    boxShadow: customElevation 
-      ? `0 ${customElevation + 2}px ${(customElevation + 2) * 2}px rgba(0,0,0,0.15)`
-      : '0 4px 12px rgba(0,0,0,0.15)',
-  },
-}));
-
-const CustomCard: React.FC<CustomCardProps> = ({
-  title,
-  subtitle,
-  actions,
-  children,
-  elevation = 1,
-  variant = 'elevation',
-  ...otherProps
+const CustomCard: React.FC<CustomCardProps> = ({ 
+  children, 
+  title, 
+  subtitle, 
+  icon, 
+  action, 
+  variant = 'default',
+  ...props 
 }) => {
+  const getCardStyles = () => {
+    switch (variant) {
+      case 'header':
+        return {
+          background: 'linear-gradient(135deg, #01042E 0%, #1a1f5c 100%)',
+          color: 'white',
+          padding: '24px',
+          borderRadius: 0,
+          marginBottom: '24px',
+          boxShadow: '0 10px 25px rgba(1, 4, 46, 0.15)',
+        };
+      case 'search-filter':
+        return {
+          backgroundColor: '#ffffff',
+          padding: '20px',
+          marginBottom: '24px',
+          borderRadius: 0,
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+        };
+      default:
+        return {
+          backgroundColor: '#ffffff',
+          borderRadius: 0,
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          border: '1px solid #e2e8f0',
+        };
+    }
+  };
+
+  if (variant === 'header') {
+    return (
+      <Box sx={getCardStyles()} {...props}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            {icon && (
+              <Box sx={{ 
+                width: 48, 
+                height: 48, 
+                bgcolor: '#f59e0b', 
+                borderRadius: 0, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                mr: 2
+              }}>
+                {icon}
+              </Box>
+            )}
+            <Box>
+              {title && (
+                <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  {title}
+                </Typography>
+              )}
+              {subtitle && (
+                <Typography variant="body1" sx={{ opacity: 0.9, fontSize: '1.125rem' }}>
+                  {subtitle}
+                </Typography>
+              )}
+            </Box>
+          </Box>
+          {action && (
+            <Box>
+              {action}
+            </Box>
+          )}
+        </Box>
+      </Box>
+    );
+  }
+
+  if (variant === 'search-filter') {
+    return (
+      <Box sx={getCardStyles()} {...props}>
+        {children}
+      </Box>
+    );
+  }
+
+  // For default variant, use Card component with proper typing
+  const { component, ...cardProps } = props;
   return (
-    <StyledCard
-      variant={variant}
-      customElevation={variant === 'elevation' ? elevation : 0}
-      {...otherProps}
-    >
-      {(title || subtitle) && (
-        <CardContent sx={{ pb: 1 }}>
-          {title && (
-            <Typography
-              variant="h5"
-              component="h3"
-              color="text.primary"
-              gutterBottom
-              sx={{
-                fontWeight: 600,
-                fontSize: '1.25rem',
-                lineHeight: 1.4
-              }}
-            >
-              {title}
-            </Typography>
-          )}
-          {subtitle && (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{
-                fontSize: '0.875rem',
-                lineHeight: 1.43,
-                mb: 1
-              }}
-            >
-              {subtitle}
-            </Typography>
-          )}
-        </CardContent>
-      )}
-      
-      <CardContent sx={{ pt: title || subtitle ? 0 : 2 }}>
+    <Card component={component || 'div'} sx={getCardStyles()} {...cardProps}>
+      <CardContent sx={{ p: 0 }}>
         {children}
       </CardContent>
-      
-      {actions && (
-        <CardActions sx={{ pt: 0, pb: 2, px: 2 }}>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            {actions}
-          </Box>
-        </CardActions>
-      )}
-    </StyledCard>
+    </Card>
   );
 };
 

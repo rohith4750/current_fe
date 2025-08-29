@@ -4,6 +4,7 @@ import { useAuth } from '../../store/auth-context';
 import { getAccessibleRoutes } from '../../config/routes';
 import Loading from './loading';
 import PermissionGate from './permission-gate';
+import Profile from '../../pages/profile';
 
 interface DynamicRoutesProps {
   fallback?: React.ReactNode;
@@ -45,6 +46,19 @@ const DynamicRoutes: React.FC<DynamicRoutesProps> = ({
             }
           />
         ))}
+        
+        {/* Profile route - accessible via top toolbar */}
+        <Route
+          path="/profile"
+          element={
+            <PermissionGate
+              permission="read_dashboard"
+              fallback={<Navigate to="/access-denied" replace />}
+            >
+              <Profile />
+            </PermissionGate>
+          }
+        />
         
         {/* Catch all - redirect to dashboard if route not found */}
         <Route 
