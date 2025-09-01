@@ -228,16 +228,30 @@ const BillReceipt: React.FC<BillReceiptProps> = ({ bill, showWatermark = true })
           Sub Total: ₹{safeSubtotal.toLocaleString()}
         </Typography>
         
-        {safeItems.some(item => item.stockItem?.isGstApplicable) && (
-          <>
-            <Typography variant="body2" sx={{ mb: 0.5 }}>
-              CGST: {safeItems.find(item => item.stockItem?.isGstApplicable)?.stockItem?.gstRate || 0}% ₹{cgstAmount.toFixed(2)}
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 0.5 }}>
-              SGST: {safeItems.find(item => item.stockItem?.isGstApplicable)?.stockItem?.gstRate || 0}% ₹{sgstAmount.toFixed(2)}
-            </Typography>
-          </>
+        {safeDiscountAmount > 0 && (
+          <Typography variant="body2" sx={{ mb: 0.5, color: 'red' }}>
+            Discount: ₹{safeDiscountAmount.toLocaleString()}
+          </Typography>
         )}
+        
+        {/* GST Information */}
+        {bill.cgstAmount > 0 && (
+          <Typography variant="body2" sx={{ mb: 0.5, color: '#1890ff' }}>
+            CGST: ₹{bill.cgstAmount.toFixed(2)}
+          </Typography>
+        )}
+        
+        {bill.sgstAmount > 0 && (
+          <Typography variant="body2" sx={{ mb: 0.5, color: '#1890ff' }}>
+            SGST: ₹{bill.sgstAmount.toFixed(2)}
+          </Typography>
+        )}
+        
+        {bill.cgstAmount > 0 || bill.sgstAmount > 0 ? (
+          <Typography variant="body2" sx={{ mb: 0.5, color: '#1890ff', fontWeight: 'bold' }}>
+            Total GST: ₹{(bill.cgstAmount + bill.sgstAmount).toFixed(2)}
+          </Typography>
+        ) : null}
         
         <Typography variant="h6" sx={{ fontWeight: 'bold', fontSize: '16px' }}>
           Total: ₹{safeTotalAmount.toLocaleString()}

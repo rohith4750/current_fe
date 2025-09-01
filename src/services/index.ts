@@ -35,3 +35,6 @@ export { reportsService } from './reports-service';
 export { default as settingsService } from './settings-service';
 export type { AppSettings } from './settings-service';
 
+// Notification service
+export { default as notificationService } from './notification-service';
+

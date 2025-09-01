@@ -1,34 +1,45 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Box,
-  Grid,
   Card,
-  CardContent,
+  Row,
+  Col,
   Typography,
-  CircularProgress,
-  Alert,
-  Chip,
-  IconButton,
+  Button,
+  Space,
   Tooltip,
-  Button
-} from '@mui/material';
+  Statistic,
+  Progress,
+  Alert,
+  Spin,
+  Avatar,
+  Divider,
+  Tag
+} from 'antd';
 import {
-  TrendingUp,
-  People,
-  Inventory,
-  Receipt,
-  Payment,
-  Schedule,
-  Refresh,
-  Download,
-  Visibility,
-  Bolt
-} from '@mui/icons-material';
+  LineChartOutlined,
+  UserOutlined,
+  InboxOutlined,
+  FileTextOutlined,
+  CreditCardOutlined,
+  ScheduleOutlined,
+  ReloadOutlined,
+  DownloadOutlined,
+  EyeOutlined,
+  ThunderboltOutlined,
+  DollarOutlined,
+  ShoppingCartOutlined,
+  TeamOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  CloseCircleOutlined,
+  CalendarOutlined
+} from '@ant-design/icons';
 import { useQuery } from 'react-query';
 import { dashboardService } from '../../services';
 import { DashboardData, DashboardSummary } from '../../types';
 import Loading from '../../components/common/loading';
-import CustomCard from '../../components/common/custom-card';
+
+const { Title, Text } = Typography;
 
 const Dashboard: React.FC = () => {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -78,9 +89,13 @@ const Dashboard: React.FC = () => {
 
   if (error) {
     return (
-      <Alert severity="error" sx={{ m: 2 }}>
-        Failed to load dashboard data. Please try again.
-      </Alert>
+      <Alert
+        message="Failed to load dashboard data"
+        description="Please try again later."
+        type="error"
+        showIcon
+        style={{ margin: 16 }}
+      />
     );
   }
 
@@ -88,446 +103,490 @@ const Dashboard: React.FC = () => {
   const summaryData = summary as DashboardSummary;
 
   return (
-    <Box sx={{ 
-      p: 3, 
+    <div style={{ 
+      padding: 24, 
       background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', 
       minHeight: '100vh' 
     }}>
       {/* Header */}
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        mb: 4,
+      <Card
+        style={{
+          marginBottom: 24,
         background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
-        p: 3,
-        borderRadius: 4,
+          border: 'none',
+          borderRadius: 12,
         color: 'white',
         boxShadow: '0 10px 25px rgba(30, 64, 175, 0.15)'
-      }}>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Box sx={{ 
-            width: 48, 
-            height: 48, 
-            bgcolor: '#f59e0b', 
-            borderRadius: 2, 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            mr: 2
-          }}>
-            <TrendingUp sx={{ fontSize: 24, color: 'white' }} />
-          </Box>
-          <Box>
-            <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 0.5 }}>
+        }}
+        bodyStyle={{ padding: 24 }}
+      >
+        <Row justify="space-between" align="middle">
+          <Col>
+            <Row align="middle" gutter={16}>
+              <Col>
+                <Avatar 
+                  size={48} 
+                  icon={<LineChartOutlined />} 
+                  style={{ backgroundColor: '#f59e0b' }}
+                />
+              </Col>
+              <Col>
+                <Title level={2} style={{ color: 'white', margin: 0, fontWeight: 700 }}>
               Dashboard
-            </Typography>
-            <Typography variant="body1" sx={{ opacity: 0.9, fontSize: '1.125rem' }}>
+                </Title>
+                <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: '18px' }}>
               ⚡ Powering Your Business Insights
-            </Typography>
-          </Box>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+                </Text>
+              </Col>
+            </Row>
+          </Col>
+          <Col>
+            <Space>
           <Tooltip title="Refresh Data">
-            <IconButton 
+                <Button
+                  type="text"
+                  icon={<ReloadOutlined />}
               onClick={handleRefresh} 
-              sx={{ 
-                color: 'white', 
-                '&:hover': { backgroundColor: 'rgba(255,255,255,0.1)' } 
-              }}
-            >
-              <Refresh />
-            </IconButton>
+                  style={{ color: 'white' }}
+                  size="large"
+                />
           </Tooltip>
           <Button
-            variant="contained"
-            startIcon={<Download />}
+                type="primary"
+                icon={<DownloadOutlined />}
             onClick={handleExportReport}
-            sx={{ 
+                style={{
               background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
-              color: 'white',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'
-              }
-            }}
+                  border: 'none',
+                  borderRadius: 8,
+                }}
+                size="large"
           >
             Export Report
           </Button>
-        </Box>
-      </Box>
+            </Space>
+          </Col>
+        </Row>
+      </Card>
 
       {/* Summary Cards */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
-          <CustomCard sx={{ 
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={24} sm={12} md={6}>
+          <Card
+            style={{
             background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
-            color: 'white'
-          }}>
-            <CardContent sx={{ textAlign: 'center' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-                <Box sx={{ 
-                  width: 48, 
-                  height: 48, 
-                  bgcolor: 'rgba(255,255,255,0.1)', 
-                  borderRadius: 2, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  mr: 1
-                }}>
-                  <Receipt sx={{ fontSize: 24, color: 'white' }} />
-                </Box>
-              </Box>
-              <Typography variant="h4" component="div" sx={{ fontWeight: 700, mb: 1 }}>
-                ₹{summaryData?.totalSales?.toLocaleString() || '0'}
-              </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                Total Sales
-              </Typography>
-            </CardContent>
-          </CustomCard>
-        </Grid>
+              color: 'white',
+              borderRadius: 12,
+              border: 'none',
+            }}
+            bodyStyle={{ padding: 24, textAlign: 'center' }}
+          >
+            <Avatar
+              size={48}
+              icon={<FileTextOutlined />}
+              style={{ 
+                backgroundColor: 'rgba(255,255,255,0.1)', 
+                marginBottom: 16 
+              }}
+            />
+            <Statistic
+              title={<Text style={{ color: 'white', fontSize: '16px' }}>Today's Sales</Text>}
+              value={summaryData?.today?.sales || 0}
+              prefix="₹"
+              valueStyle={{ color: 'white', fontSize: '28px', fontWeight: 700 }}
+              formatter={(value) => value?.toLocaleString()}
+            />
+          </Card>
+        </Col>
 
-        <Grid item xs={12} sm={6} md={3}>
-          <CustomCard sx={{ 
+        <Col xs={24} sm={12} md={6}>
+          <Card
+            style={{
             background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
-            color: 'white'
-          }}>
-            <CardContent sx={{ textAlign: 'center' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-                <Box sx={{ 
-                  width: 48, 
-                  height: 48, 
-                  bgcolor: 'rgba(255,255,255,0.1)', 
-                  borderRadius: 2, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  mr: 1
-                }}>
-                  <Receipt sx={{ fontSize: 24, color: 'white' }} />
-                </Box>
-              </Box>
-              <Typography variant="h4" component="div" sx={{ fontWeight: 700, mb: 1 }}>
-                ₹{summaryData?.pendingBills?.toLocaleString() || '0'}
-              </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                Pending Bills
-              </Typography>
-            </CardContent>
-          </CustomCard>
-        </Grid>
+              color: 'white',
+              borderRadius: 12,
+              border: 'none',
+            }}
+            bodyStyle={{ padding: 24, textAlign: 'center' }}
+          >
+            <Avatar
+              size={48}
+              icon={<ShoppingCartOutlined />}
+              style={{ 
+                backgroundColor: 'rgba(255,255,255,0.1)', 
+                marginBottom: 16 
+              }}
+            />
+            <Statistic
+              title={<Text style={{ color: 'white', fontSize: '16px' }}>Pending Payments</Text>}
+              value={summaryData?.pendingPayments?.count || 0}
+              valueStyle={{ color: 'white', fontSize: '28px', fontWeight: 700 }}
+            />
+          </Card>
+        </Col>
 
-        <Grid item xs={12} sm={6} md={3}>
-          <CustomCard sx={{ 
+        <Col xs={24} sm={12} md={6}>
+          <Card
+            style={{
             background: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)',
-            color: 'white'
-          }}>
-            <CardContent sx={{ textAlign: 'center' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-                <Box sx={{ 
-                  width: 48, 
-                  height: 48, 
-                  bgcolor: 'rgba(255,255,255,0.1)', 
-                  borderRadius: 2, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  mr: 1
-                }}>
-                  <People sx={{ fontSize: 24, color: 'white' }} />
-                </Box>
-              </Box>
-              <Typography variant="h4" component="div" sx={{ fontWeight: 700, mb: 1 }}>
-                {summaryData?.totalCustomers || '0'}
-              </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                Total Customers
-              </Typography>
-            </CardContent>
-          </CustomCard>
-        </Grid>
+              color: 'white',
+              borderRadius: 12,
+              border: 'none',
+            }}
+            bodyStyle={{ padding: 24, textAlign: 'center' }}
+          >
+            <Avatar
+              size={48}
+              icon={<UserOutlined />}
+              style={{ 
+                backgroundColor: 'rgba(255,255,255,0.1)', 
+                marginBottom: 16 
+              }}
+            />
+            <Statistic
+              title={<Text style={{ color: 'white', fontSize: '16px' }}>Total Customers</Text>}
+              value={summaryData?.totalCustomers || 0}
+              valueStyle={{ color: 'white', fontSize: '28px', fontWeight: 700 }}
+            />
+          </Card>
+        </Col>
 
-        <Grid item xs={12} sm={6} md={3}>
-          <CustomCard sx={{ 
-            background: 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)',
-            color: 'white'
-          }}>
-            <CardContent sx={{ textAlign: 'center' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-                <Box sx={{ 
-                  width: 48, 
-                  height: 48, 
-                  bgcolor: 'rgba(255,255,255,0.1)', 
-                  borderRadius: 2, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  mr: 1
-                }}>
-                  <Inventory sx={{ fontSize: 24, color: 'white' }} />
-                </Box>
-              </Box>
-              <Typography variant="h4" component="div" sx={{ fontWeight: 700, mb: 1 }}>
-                {summaryData?.lowStockProducts || '0'}
-              </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                Low Stock Items
-              </Typography>
-            </CardContent>
-          </CustomCard>
-        </Grid>
-      </Grid>
-
-      {/* Pending Bills Alert */}
-      {summaryData?.pendingBills > 0 && (
-        <Alert 
-          severity="warning" 
-          sx={{ 
-            mb: 4, 
-            borderRadius: 3,
-            background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
+        <Col xs={24} sm={12} md={6}>
+          <Card
+            style={{
+              background: 'linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%)',
             color: 'white',
-            '& .MuiAlert-icon': { color: 'white' }
-          }}
-          action={
-            <Button 
-              color="inherit" 
-              size="small"
-              sx={{ 
-                color: 'white',
-                borderColor: 'white',
-                '&:hover': {
+              borderRadius: 12,
+              border: 'none',
+            }}
+            bodyStyle={{ padding: 24, textAlign: 'center' }}
+          >
+            <Avatar
+              size={48}
+              icon={<InboxOutlined />}
+              style={{ 
                   backgroundColor: 'rgba(255,255,255,0.1)',
-                  borderColor: 'white'
-                }
+                marginBottom: 16 
               }}
-              variant="outlined"
-            >
-              View All
-            </Button>
-          }
-        >
-          <Typography variant="body1" sx={{ fontWeight: 600 }}>
-            ⚠️ You have {summaryData.pendingBills} pending bills totaling ₹{summaryData.pendingBills * 1000} that require attention.
-          </Typography>
-        </Alert>
-      )}
+            />
+            <Statistic
+              title={<Text style={{ color: 'white', fontSize: '16px' }}>Low Stock Products</Text>}
+              value={summaryData?.lowStockProducts || 0}
+              valueStyle={{ color: 'white', fontSize: '28px', fontWeight: 700 }}
+            />
+          </Card>
+        </Col>
+        
+        <Col xs={24} sm={12} md={6}>
+          <Card
+            style={{
+              background: 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)',
+              color: 'white',
+              borderRadius: 12,
+              border: 'none',
+            }}
+            bodyStyle={{ padding: 24, textAlign: 'center' }}
+          >
+            <Avatar
+              size={48}
+              icon={<InboxOutlined />}
+              style={{ 
+                backgroundColor: 'rgba(255,255,255,0.1)', 
+                marginBottom: 16 
+              }}
+            />
+            <Statistic
+              title={<Text style={{ color: 'white', fontSize: '16px' }}>Total Products</Text>}
+              value={summaryData?.totalProducts || 0}
+              valueStyle={{ color: 'white', fontSize: '28px', fontWeight: 700 }}
+            />
+          </Card>
+        </Col>
+      </Row>
 
-      {/* Recent Activity and Charts */}
-      <Grid container spacing={3}>
-        {/* Recent Bills */}
-        <Grid item xs={12} md={6}>
-          <CustomCard>
-            <CardContent>
-              <Typography variant="h6" component="h2" sx={{ 
-                mb: 3, 
-                display: 'flex', 
-                alignItems: 'center',
-                color: '#1e293b',
-                fontWeight: 600
-              }}>
-                <Receipt sx={{ mr: 1, color: '#3b82f6' }} />
-                Recent Bills
-              </Typography>
-              {data?.recentBills?.length > 0 ? (
-                <Box>
-                  {data.recentBills.slice(0, 5).map((bill) => (
-                    <Box
-                      key={bill.id}
-                      sx={{
+      {/* Additional Summary Cards */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={24} sm={12} md={8}>
+          <Card
+            title={
+              <Row align="middle" gutter={8}>
+                <Col>
+                  <CalendarOutlined style={{ color: '#1e40af', fontSize: 20 }} />
+                </Col>
+                <Col>
+                  <Title level={5} style={{ margin: 0 }}>Monthly Summary</Title>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Statistic
+                  title="Sales"
+                  value={summaryData?.month?.sales || 0}
+                  prefix="₹"
+                  valueStyle={{ color: '#1e40af', fontSize: '24px', fontWeight: 600 }}
+                  formatter={(value) => value?.toLocaleString()}
+                />
+              </Col>
+              <Col span={12}>
+                <Statistic
+                  title="Orders"
+                  value={summaryData?.month?.count || 0}
+                  valueStyle={{ color: '#10b981', fontSize: '24px', fontWeight: 600 }}
+                />
+              </Col>
+            </Row>
+          </Card>
+        </Col>
+        
+        <Col xs={24} sm={12} md={8}>
+          <Card
+            title={
+              <Row align="middle" gutter={8}>
+                <Col>
+                  <CalendarOutlined style={{ color: '#f59e0b', fontSize: 20 }} />
+                </Col>
+                <Col>
+                  <Title level={5} style={{ margin: 0 }}>Yearly Summary</Title>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Statistic
+                  title="Sales"
+                  value={summaryData?.year?.sales || 0}
+                  prefix="₹"
+                  valueStyle={{ color: '#f59e0b', fontSize: '24px', fontWeight: 600 }}
+                  formatter={(value) => value?.toLocaleString()}
+                />
+              </Col>
+              <Col span={12}>
+                <Statistic
+                  title="Orders"
+                  value={summaryData?.year?.count || 0}
+                  valueStyle={{ color: '#8b5cf6', fontSize: '24px', fontWeight: 600 }}
+                />
+              </Col>
+            </Row>
+          </Card>
+        </Col>
+        
+        <Col xs={24} sm={12} md={8}>
+          <Card
+            title={
+              <Row align="middle" gutter={8}>
+                <Col>
+                  <DollarOutlined style={{ color: '#ef4444', fontSize: 20 }} />
+                </Col>
+                <Col>
+                  <Title level={5} style={{ margin: 0 }}>Pending Payments</Title>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Statistic
+                  title="Amount"
+                  value={summaryData?.pendingPayments?.amount || 0}
+                  prefix="₹"
+                  valueStyle={{ color: '#ef4444', fontSize: '24px', fontWeight: 600 }}
+                  formatter={(value) => value?.toLocaleString()}
+                />
+              </Col>
+              <Col span={12}>
+                <Statistic
+                  title="Count"
+                  value={summaryData?.pendingPayments?.count || 0}
+                  valueStyle={{ color: '#8b5cf6', fontSize: '24px', fontWeight: 600 }}
+                />
+              </Col>
+            </Row>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Charts and Analytics */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={24} lg={16}>
+          <Card
+            title={
+              <Row justify="space-between" align="middle">
+                <Col>
+                  <Title level={4} style={{ margin: 0 }}>
+                    Sales Overview
+                  </Title>
+                  <Text type="secondary">Monthly sales performance</Text>
+                </Col>
+                <Col>
+                  <Space>
+                    <Tag color="blue">This Month</Tag>
+                    <Tag color="green">+12.5%</Tag>
+                  </Space>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Text type="secondary">Chart component will be implemented here</Text>
+            </div>
+          </Card>
+        </Col>
+
+        <Col xs={24} lg={8}>
+          <Card
+            title={
+              <Row align="middle" gutter={8}>
+                <Col>
+                  <ThunderboltOutlined style={{ color: '#f59e0b', fontSize: 20 }} />
+                </Col>
+                <Col>
+                  <Title level={4} style={{ margin: 0 }}>
+                    Quick Stats
+                  </Title>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <Space direction="vertical" size="large" style={{ width: '100%' }}>
+              <div>
+                <Text strong>Revenue Growth</Text>
+                <Progress
+                  percent={75}
+                  strokeColor="#10b981"
+                  showInfo={false}
+                  style={{ marginTop: 8 }}
+                />
+                <Text type="secondary">+15.3% vs last month</Text>
+              </div>
+
+              <div>
+                <Text strong>Customer Satisfaction</Text>
+                <Progress
+                  percent={92}
+                  strokeColor="#3b82f6"
+                  showInfo={false}
+                  style={{ marginTop: 8 }}
+                />
+                <Text type="secondary">4.6/5.0 rating</Text>
+              </div>
+
+              <div>
+                <Text strong>Inventory Turnover</Text>
+                <Progress
+                  percent={68}
+                  strokeColor="#f59e0b"
+                  showInfo={false}
+                  style={{ marginTop: 8 }}
+                />
+                <Text type="secondary">Every 45 days</Text>
+              </div>
+            </Space>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Recent Activity */}
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={12}>
+          <Card
+            title={
+              <Row align="middle" gutter={8}>
+                <Col>
+                  <ScheduleOutlined style={{ color: '#3b82f6', fontSize: 20 }} />
+                </Col>
+                <Col>
+                  <Title level={4} style={{ margin: 0 }}>
+                    Recent Orders
+                  </Title>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+              {data?.recentBills?.slice(0, 5).map((bill: any, index: number) => (
+                <div key={index} style={{ 
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        py: 1.5,
-                        px: 2,
-                        mb: 1,
-                        borderRadius: 2,
-                        bgcolor: '#f8fafc',
-                        border: '1px solid #e2e8f0',
-                        transition: 'all 0.2s ease-in-out',
-                        '&:hover': {
-                          bgcolor: '#f1f5f9',
-                          transform: 'translateX(4px)'
-                        }
-                      }}
-                    >
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
-                          {bill.billNumber}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                          {bill.customerName}
-                        </Typography>
-                      </Box>
-                      <Box sx={{ textAlign: 'right' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
-                          ₹{bill.totalAmount.toLocaleString()}
-                        </Typography>
-                        <Chip
-                          label={bill.status}
-                          size="small"
-                          color={bill.status === 'paid' ? 'success' : bill.status === 'pending' ? 'warning' : 'error'}
-                          variant="outlined"
-                          sx={{ mt: 0.5 }}
-                        />
-                      </Box>
-                    </Box>
-                  ))}
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4 }}>
-                  <Receipt sx={{ fontSize: 48, color: '#94a3b8', mb: 2 }} />
-                  <Typography variant="body2" sx={{ color: '#64748b' }}>
-                    No recent bills
-                  </Typography>
-                </Box>
-              )}
-            </CardContent>
-          </CustomCard>
-        </Grid>
+                  padding: '12px 0',
+                  borderBottom: index < 4 ? '1px solid #f0f0f0' : 'none'
+                }}>
+                  <div>
+                    <Text strong>Bill #{bill.billNumber}</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '12px' }}>
+                      {bill.customerName} • {bill.date}
+                    </Text>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <Text strong style={{ color: '#10b981' }}>
+                      ₹{bill.totalAmount?.toLocaleString()}
+                    </Text>
+                    <br />
+                    <Tag color={bill.status === 'paid' ? 'success' : 'processing'}>
+                      {bill.status}
+                    </Tag>
+                  </div>
+                </div>
+              ))}
+            </Space>
+          </Card>
+        </Col>
 
-        {/* Top Products */}
-        <Grid item xs={12} md={6}>
-          <CustomCard>
-            <CardContent>
-              <Typography variant="h6" component="h2" sx={{ 
-                mb: 3, 
-                display: 'flex', 
-                alignItems: 'center',
-                color: '#1e293b',
-                fontWeight: 600
-              }}>
-                <Inventory sx={{ mr: 1, color: '#3b82f6' }} />
-                Top Selling Products
-              </Typography>
-              {data?.topProducts?.length > 0 ? (
-                <Box>
-                  {data.topProducts.slice(0, 5).map((product) => (
-                    <Box
-                      key={product.id}
-                      sx={{
+        <Col xs={24} lg={12}>
+          <Card
+            title={
+              <Row align="middle" gutter={8}>
+                <Col>
+                  <InboxOutlined style={{ color: '#f59e0b', fontSize: 20 }} />
+                </Col>
+                <Col>
+                  <Title level={4} style={{ margin: 0 }}>
+                    Stock Alerts
+                  </Title>
+                </Col>
+              </Row>
+            }
+            style={{ borderRadius: 12 }}
+          >
+            <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+              {data?.topProducts?.slice(0, 5).map((product: any, index: number) => (
+                <div key={index} style={{ 
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        py: 1.5,
-                        px: 2,
-                        mb: 1,
-                        borderRadius: 2,
-                        bgcolor: '#f8fafc',
-                        border: '1px solid #e2e8f0',
-                        transition: 'all 0.2s ease-in-out',
-                        '&:hover': {
-                          bgcolor: '#f1f5f9',
-                          transform: 'translateX(4px)'
-                        }
-                      }}
-                    >
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
-                          {product.name}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                  padding: '12px 0',
+                  borderBottom: index < 4 ? '1px solid #f0f0f0' : 'none'
+                }}>
+                  <div>
+                    <Text strong>{product.name}</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '12px' }}>
                           {product.totalSold} units sold
-                        </Typography>
-                      </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#059669' }}>
-                        ₹{product.totalRevenue.toLocaleString()}
-                      </Typography>
-                    </Box>
-                  ))}
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4 }}>
-                  <Inventory sx={{ fontSize: 48, color: '#94a3b8', mb: 2 }} />
-                  <Typography variant="body2" sx={{ color: '#64748b' }}>
-                    No product data available
-                  </Typography>
-                </Box>
-              )}
-            </CardContent>
-          </CustomCard>
-        </Grid>
-      </Grid>
-
-      {/* Quick Actions */}
-      <Box sx={{ mt: 4 }}>
-        <Typography variant="h6" component="h2" sx={{ 
-          mb: 3, 
-          color: '#1e293b',
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center'
-        }}>
-          <Bolt sx={{ mr: 1, color: '#1e40af' }} />
-          Quick Actions
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid item>
-            <Button 
-              variant="contained" 
-              startIcon={<Receipt />}
-              sx={{ 
-                background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
-                '&:hover': {
-                  background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
-                }
-              }}
-            >
-              Create Bill
-            </Button>
-          </Grid>
-          <Grid item>
-            <Button 
-              variant="outlined" 
-              startIcon={<People />}
-              sx={{ 
-                borderColor: '#3b82f6',
-                color: '#3b82f6',
-                '&:hover': {
-                  borderColor: '#1e40af',
-                  backgroundColor: 'rgba(59, 130, 246, 0.04)'
-                }
-              }}
-            >
-              Add Customer
-            </Button>
-          </Grid>
-          <Grid item>
-            <Button 
-              variant="outlined" 
-              startIcon={<Inventory />}
-              sx={{ 
-                borderColor: '#10b981',
-                color: '#10b981',
-                '&:hover': {
-                  borderColor: '#059669',
-                  backgroundColor: 'rgba(16, 185, 129, 0.04)'
-                }
-              }}
-            >
-              Add Product
-            </Button>
-          </Grid>
-          <Grid item>
-            <Button 
-              variant="outlined" 
-              startIcon={<Payment />}
-              sx={{ 
-                borderColor: '#f59e0b',
-                color: '#f59e0b',
-                '&:hover': {
-                  borderColor: '#d97706',
-                  backgroundColor: 'rgba(245, 158, 11, 0.04)'
-                }
-              }}
-            >
-              Record Payment
-            </Button>
-          </Grid>
-        </Grid>
-      </Box>
-    </Box>
+                    </Text>
+                  </div>
+                  <div>
+                    <Text strong style={{ color: '#10b981' }}>
+                      ₹{product.totalRevenue?.toLocaleString()}
+                    </Text>
+                  </div>
+                </div>
+              ))}
+            </Space>
+          </Card>
+        </Col>
+      </Row>
+    </div>
   );
 };
 

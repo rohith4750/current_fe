@@ -1,14 +1,11 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
-import { CssBaseline } from '@mui/material';
+import { ConfigProvider } from 'antd';
 import { QueryClient, QueryClientProvider } from 'react-query';
-import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
 // Theme and providers
-import theme from './theme/theme';
 import { AuthProvider } from './store/auth-context';
+import { NotificationProvider } from './store/notification-context';
 
 // Components
 import Loading from './components/common/loading';
@@ -45,10 +42,21 @@ const PageLoading = (): JSX.Element => (
 function App(): JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <LocalizationProvider dateAdapter={AdapterDateFns}>
-          <AuthProvider>
+      <ConfigProvider
+        theme={{
+          token: {
+            colorPrimary: '#3b82f6',
+            colorSuccess: '#10b981',
+            colorWarning: '#f59e0b',
+            colorError: '#ef4444',
+            colorInfo: '#3b82f6',
+            borderRadius: 8,
+            wireframe: false,
+          },
+        }}
+      >
+        <AuthProvider>
+          <NotificationProvider>
             <Router>
               <Suspense fallback={<PageLoading />}>
                 <Routes>
@@ -65,9 +73,9 @@ function App(): JSX.Element {
                 </Routes>
               </Suspense>
             </Router>
-          </AuthProvider>
-        </LocalizationProvider>
-      </ThemeProvider>
+          </NotificationProvider>
+        </AuthProvider>
+      </ConfigProvider>
     </QueryClientProvider>
   );
 }

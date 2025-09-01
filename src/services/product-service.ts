@@ -5,7 +5,9 @@ import {
   UpdateProductData, 
   ProductQueryParams,
   PaginationResponse,
-  Category 
+  Category,
+  CreateCategoryData,
+  UpdateCategoryData
 } from '../types';
 
 export const productService = {
@@ -73,13 +75,13 @@ export const productService = {
   },
 
   // Create category
-  createCategory: async (categoryData: { name: string; description: string }): Promise<Category> => {
+  createCategory: async (categoryData: CreateCategoryData): Promise<Category> => {
     const response = await api.post('/categories', categoryData);
     return response.data;
   },
 
   // Update category
-  updateCategory: async (id: string, categoryData: { name?: string; description?: string }): Promise<Category> => {
+  updateCategory: async (id: string, categoryData: UpdateCategoryData): Promise<Category> => {
     const response = await api.put(`/categories/${id}`, categoryData);
     return response.data;
   },

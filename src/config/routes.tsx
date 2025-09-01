@@ -1,17 +1,19 @@
 import React from "react";
 import {
-  Dashboard as DashboardIcon,
-  People,
-  Inventory,
-  Receipt,
-  LocalShipping,
-  Payment,
-  Schedule,
-  AdminPanelSettings,
-  Assessment,
-  Settings as SettingsIcon,
-  Store,
-} from "@mui/icons-material";
+  DashboardOutlined,
+  UserOutlined,
+  InboxOutlined,
+  FileTextOutlined,
+  CarOutlined,
+  CreditCardOutlined,
+  ScheduleOutlined,
+  SettingOutlined,
+  BarChartOutlined,
+  ShopOutlined,
+  BellOutlined,
+  CalculatorOutlined,
+  FolderOutlined,
+} from "@ant-design/icons";
 import { RouteConfig, RoleBasedRoutes } from "../types";
 
 // Import page components
@@ -21,74 +23,85 @@ import Products from "../pages/products";
 import Bills from "../pages/bills";
 import Stock from "../pages/stock";
 import Payments from "../pages/payments";
-import Attendance from "../pages/attendance";
+//`import Attendance from "../pages/attendance";
 import Users from "../pages/users";
 import Reports from "../pages/reports";
 import Settings from "../pages/settings";
+import NotificationCenter from "../pages/notifications";
+import AlertRulesManager from "../pages/notifications/alert-rules";
+import Categories from "../pages/categories";
 
 // Route configuration with role-based access
 export const routeConfig: RouteConfig[] = [
   {
     path: "/dashboard",
     label: "Dashboard",
-    icon: DashboardIcon,
+    icon: DashboardOutlined,
     permission: "read_dashboard",
     component: Dashboard,
   },
   {
     path: "/customers",
     label: "Customers",
-    icon: People,
+    icon: UserOutlined,
     permission: "read_customer",
     component: Customers,
   },
   {
     path: "/products",
     label: "Products",
-    icon: Inventory,
+    icon: InboxOutlined,
     permission: "read_product",
     component: Products,
   },
   {
     path: "/bills",
     label: "Bills",
-    icon: Receipt,
+    icon: FileTextOutlined,
     permission: "read_bill",
     component: Bills,
   },
   {
     path: "/stock",
     label: "Stock",
-    icon: LocalShipping,
+    icon: CarOutlined,
     permission: "read_stock_movement",
     component: Stock,
   },
   {
     path: "/payments",
     label: "Payments",
-    icon: Payment,
+    icon: CreditCardOutlined,
     permission: "read_payment",
     component: Payments,
   },
-  {
-    path: "/attendance",
-    label: "Attendance",
-    icon: Schedule,
-    permission: "read_attendance",
-    component: Attendance,
-  },
+  // {
+  //   path: "/attendance",
+  //   label: "Attendance",
+  //   icon: ScheduleOutlined,
+  //   permission: "read_attendance",
+  //   component: Attendance,
+  // },
   {
     path: "/users",
     label: "Users",
-    icon: AdminPanelSettings,
+    icon: SettingOutlined,
     permission: "read_user",
     requiredRole: "admin",
     component: Users,
   },
   {
+    path: "/categories",
+    label: "Categories",
+    icon: FolderOutlined,
+    permission: "read_product",
+    requiredRole: "admin",
+    component: Categories,
+  },
+  {
     path: "/reports",
     label: "Reports",
-    icon: Assessment,
+    icon: BarChartOutlined,
     permission: "read_reports",
     requiredRole: "admin",
     component: Reports,
@@ -96,9 +109,30 @@ export const routeConfig: RouteConfig[] = [
   {
     path: "/settings",
     label: "Settings",
-    icon: SettingsIcon,
+    icon: SettingOutlined,
     permission: "read_dashboard",
     component: Settings,
+  },
+  {
+    path: "/notifications",
+    label: "Notifications",
+    icon: BellOutlined,
+    permission: "read_dashboard",
+    component: NotificationCenter,
+  },
+  {
+    path: "/notifications/alert-rules",
+    label: "Alert Rules",
+    icon: SettingOutlined,
+    permission: "read_dashboard",
+    component: AlertRulesManager,
+  },
+  {
+    path: "/gst",
+    label: "GST Management",
+    icon: CalculatorOutlined,
+    permission: "read_dashboard",
+    component: React.lazy(() => import("../pages/gst/index")),
   },
 ];
 

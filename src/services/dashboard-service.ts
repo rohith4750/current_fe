@@ -4,7 +4,10 @@ import {
   DashboardSummary, 
   RecentBill, 
   TopProduct, 
-  MonthlySale 
+  MonthlySale,
+  LowStockAlertsData,
+  CustomerAnalytics,
+  StockAnalytics
 } from '../types';
 
 export const dashboardService = {
@@ -14,10 +17,105 @@ export const dashboardService = {
     return response.data;
   },
 
-  // Get dashboard summary
+  // Get dashboard overview - matches /overview endpoint
+  getDashboardOverview: async (): Promise<DashboardData> => {
+    try {
+      // Try the new /overview endpoint first
+      const response = await api.get('/overview');
+      return response.data;
+    } catch (error) {
+      // Fallback to existing /dashboard endpoint if /overview doesn't exist
+      console.warn('Overview endpoint not available, falling back to /dashboard');
+      const response = await api.get('/dashboard');
+      return response.data;
+    }
+  },
+
+  // Get dashboard summary - matches /summary endpoint
   getDashboardSummary: async (): Promise<DashboardSummary> => {
-    const response = await api.get('/dashboard/summary');
+    const response = await api.get('/summary');
     return response.data;
+  },
+
+  // Get sales analytics - matches /sales endpoint
+  getSalesAnalytics: async (params: { startDate?: string; endDate?: string } = {}): Promise<{
+    totalRevenue: number;
+    totalExpenses: number;
+    netProfit: number;
+    profitMargin: number;
+    revenueGrowth: number;
+    expenseBreakdown: Array<{
+      category: string;
+      amount: number;
+      percentage: number;
+    }>;
+  }> => {
+    try {
+      // Try the new /sales endpoint first
+      const response = await api.get('/sales', { params });
+      return response.data;
+    } catch (error) {
+      // Fallback to existing /dashboard/sales-analytics endpoint if /sales doesn't exist
+      console.warn('Sales endpoint not available, falling back to /dashboard/sales-analytics');
+      const response = await api.get('/dashboard/sales-analytics', { params });
+      return response.data;
+    }
+  },
+
+  // Get low stock alerts - matches /low-stock endpoint
+  getLowStockAlerts: async (): Promise<LowStockAlertsData> => {
+    try {
+      // Try the new /low-stock endpoint first
+      const response = await api.get('/low-stock');
+      return response.data;
+    } catch (error) {
+      // Fallback to a mock response if the endpoint doesn't exist
+      console.warn('Low-stock endpoint not available, returning mock data');
+      return {
+        lowStockItems: [],
+        totalLowStockItems: 0,
+        criticalStockItems: 0
+      };
+    }
+  },
+
+  // Get customer analytics - matches /customers endpoint
+  getCustomerAnalytics: async (): Promise<CustomerAnalytics> => {
+    try {
+      // Try the new /customers endpoint first
+      const response = await api.get('/customers');
+      return response.data;
+    } catch (error) {
+      // Fallback to a mock response if the endpoint doesn't exist
+      console.warn('Customers analytics endpoint not available, returning mock data');
+      return {
+        totalCustomers: 0,
+        activeCustomers: 0,
+        newCustomersThisMonth: 0,
+        topCustomers: [],
+        customerGrowth: 0
+      };
+    }
+  },
+
+  // Get stock analytics - matches /stock endpoint
+  getStockAnalytics: async (): Promise<StockAnalytics> => {
+    try {
+      // Try the new /stock endpoint first
+      const response = await api.get('/stock');
+      return response.data;
+    } catch (error) {
+      // Fallback to a mock response if the endpoint doesn't exist
+      console.warn('Stock analytics endpoint not available, returning mock data');
+      return {
+        totalStockItems: 0,
+        totalStockValue: 0,
+        lowStockItems: 0,
+        outOfStockItems: 0,
+        stockMovements: [],
+        categoryBreakdown: []
+      };
+    }
   },
 
   // Get recent bills
@@ -69,23 +167,6 @@ export const dashboardService = {
     const response = await api.get('/dashboard/monthly-sales', { 
       params: { year } 
     });
-    return response.data;
-  },
-
-  // Get sales analytics
-  getSalesAnalytics: async (params: { startDate?: string; endDate?: string } = {}): Promise<{
-    totalRevenue: number;
-    totalExpenses: number;
-    netProfit: number;
-    profitMargin: number;
-    revenueGrowth: number;
-    expenseBreakdown: Array<{
-      category: string;
-      amount: number;
-      percentage: number;
-    }>;
-  }> => {
-    const response = await api.get('/dashboard/sales-analytics', { params });
     return response.data;
   },
 

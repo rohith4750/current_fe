@@ -1,34 +1,36 @@
 import React from 'react';
 import {
-  Box,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Divider,
+  Layout,
+  Menu,
+  Avatar,
   Typography,
-  useTheme
-} from '@mui/material';
+  Divider,
+  Space,
+  theme
+} from 'antd';
 import {
-  AdminPanelSettings,
-  ElectricBolt
-} from '@mui/icons-material';
+  SettingOutlined,
+  ThunderboltOutlined
+} from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../store/auth-context';
 import PermissionGate from '../common/permission-gate';
 import { getAccessibleRoutes } from '../../config/routes';
 
+const { Sider } = Layout;
+const { Title, Text } = Typography;
+
 // Sidebar props interface
 interface SidebarProps {
   onClose?: () => void;
+  collapsed?: boolean;
 }
 
-const Sidebar = ({ onClose }: SidebarProps): JSX.Element => {
-  const theme = useTheme();
+const Sidebar = ({ onClose, collapsed = false }: SidebarProps): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { token } = theme.useToken();
 
   // Get navigation items based on user role
   const navItems = user ? getAccessibleRoutes(user.role) : [];
@@ -41,155 +43,132 @@ const Sidebar = ({ onClose }: SidebarProps): JSX.Element => {
     }
   };
 
-  // Check if item is active
-  const isActive = (path: string) => {
-    return location.pathname === path;
-  };
+  // Convert nav items to Ant Design menu items
+  const menuItems = navItems.map((item) => {
+    const IconComponent = item.icon;
+    return {
+      key: item.path,
+      icon: <IconComponent />,
+      label: item.label,
+      onClick: () => handleNavigation(item.path),
+      className: location.pathname === item.path ? 'ant-menu-item-selected' : '',
+    };
+  });
 
   return (
-    <Box sx={{ 
+    <div style={{ 
       width: '100%', 
       height: '100%',
       background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-      borderRight: '1px solid #e2e8f0'
+      borderRight: `1px solid ${token.colorBorder}`,
+      display: 'flex',
+      flexDirection: 'column',
     }}>
       {/* Header */}
-      <Box
-        sx={{
-          p: 2,
-          borderBottom: `1px solid #e2e8f0`,
+      <div
+        style={{
+          padding: collapsed ? '16px 8px' : '24px 16px',
+          borderBottom: `1px solid ${token.colorBorder}`,
           background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
-          color: 'white'
+          color: 'white',
+          textAlign: 'center',
         }}
       >
-        <Box sx={{ textAlign: 'center' }}>
-          <Box sx={{ 
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: collapsed ? 'center' : 'center', 
+          marginBottom: collapsed ? 0 : 8,
+          flexDirection: collapsed ? 'column' : 'row',
+        }}>
+          <div style={{ 
+            width: collapsed ? 24 : 32, 
+            height: collapsed ? 24 : 32, 
+            backgroundColor: '#f59e0b', 
+            borderRadius: 8, 
             display: 'flex', 
             alignItems: 'center', 
-            justifyContent: 'center', 
-            mb: 1 
+            justifyContent: 'center',
+            marginRight: collapsed ? 0 : 8,
+            marginBottom: collapsed ? 8 : 0,
           }}>
-            <Box sx={{ 
-              width: 32, 
-              height: 32, 
-              bgcolor: '#f59e0b', 
-              borderRadius: 2, 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              mr: 1
-            }}>
-              <ElectricBolt sx={{ fontSize: 20, color: 'white' }} />
-            </Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+            <ThunderboltOutlined style={{ fontSize: collapsed ? 16 : 20, color: 'white' }} />
+          </div>
+          {!collapsed && (
+            <Title level={5} style={{ color: 'white', margin: 0, fontWeight: 700 }}>
               ElectroShop Pro
-            </Typography>
-          </Box>
-          <Typography variant="body2" sx={{ opacity: 0.9, fontWeight: 500 }}>
+            </Title>
+          )}
+        </div>
+        {!collapsed && (
+          <Text style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 500, fontSize: '12px' }}>
             Management System
-          </Typography>
-        </Box>
-      </Box>
+          </Text>
+        )}
+      </div>
 
-      {/* Navigation List */}
-      <List sx={{ pt: 1 }}>
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <PermissionGate
-              key={item.path}
-              permission={item.permission}
-              requiredRole={item.requiredRole}
-              fallback={null}
-            >
-              <ListItem disablePadding>
-                <ListItemButton
-                  onClick={() => handleNavigation(item.path)}
-                  selected={isActive(item.path)}
-                  sx={{
-                    mx: 1,
-                    borderRadius: 2,
-                    mb: 0.5,
-                    transition: 'all 0.2s ease-in-out',
-                    '&.Mui-selected': {
-                      background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
-                      color: 'white',
-                      boxShadow: '0 4px 12px rgba(30, 64, 175, 0.3)',
-                      '&:hover': {
-                        background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-                        transform: 'translateX(4px)',
-                      },
-                      '& .MuiListItemIcon-root': {
-                        color: 'white',
-                      },
-                    },
-                    '&:hover': {
-                      backgroundColor: '#f1f5f9',
-                      transform: 'translateX(2px)',
-                      '& .MuiListItemIcon-root': {
-                        color: '#1e40af',
-                      },
-                    },
-                  }}
-                >
-                  <ListItemIcon
-                    sx={{
-                      minWidth: 40,
-                      color: isActive(item.path) 
-                        ? 'white'
-                        : '#64748b',
-                      transition: 'color 0.2s ease-in-out'
-                    }}
-                  >
-                    <IconComponent />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={item.label}
-                    primaryTypographyProps={{
-                      fontSize: '0.875rem',
-                      fontWeight: isActive(item.path) ? 600 : 400
-                    }}
-                  />
-                </ListItemButton>
-              </ListItem>
-            </PermissionGate>
-          );
-        })}
-      </List>
+      {/* Navigation Menu */}
+      <div style={{ flex: 1, padding: collapsed ? '8px 4px' : '8px 16px' }}>
+        <Menu
+          mode="inline"
+          selectedKeys={[location.pathname]}
+          items={menuItems}
+          style={{
+            background: 'transparent',
+            border: 'none',
+          }}
+          className="sidebar-menu"
+        />
+      </div>
 
       {/* User Info */}
-      <Box
-        sx={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          p: 2,
-          borderTop: `1px solid #e2e8f0`,
-          background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)'
+      <div
+        style={{
+          padding: collapsed ? '16px 8px' : '16px',
+          borderTop: `1px solid ${token.colorBorder}`,
+          background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <AdminPanelSettings 
-            sx={{ 
-              fontSize: 24, 
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: collapsed ? 0 : 12,
+          flexDirection: collapsed ? 'column' : 'row',
+        }}>
+          <SettingOutlined 
+            style={{ 
+              fontSize: collapsed ? 20 : 24, 
               background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
               borderRadius: '50%',
-              p: 0.5,
-              color: 'white'
+              padding: collapsed ? 4 : 8,
+              color: 'white',
+              marginBottom: collapsed ? 8 : 0,
             }} 
           />
-          <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
-              {user?.fullName || 'User'}
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500 }}>
-              {user?.role === 'admin' ? '⚡ Administrator' : '👷 Worker'}
-            </Typography>
-          </Box>
-        </Box>
-      </Box>
-    </Box>
+          {!collapsed && (
+            <div style={{ flexGrow: 1 }}>
+              <Text style={{ 
+                fontWeight: 600, 
+                color: '#1e293b', 
+                fontSize: '14px',
+                display: 'block',
+                marginBottom: 2,
+              }}>
+                {user?.fullName || 'User'}
+              </Text>
+              <Text style={{ 
+                color: '#64748b', 
+                fontWeight: 500, 
+                fontSize: '12px',
+                display: 'block',
+              }}>
+                {user?.role === 'admin' ? '⚡ Administrator' : '👷 Worker'}
+              </Text>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 };
 

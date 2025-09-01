@@ -1,39 +1,41 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import {
-  Box,
+  Layout as AntLayout,
+  Menu,
+  Button,
+  Avatar,
+  Dropdown,
+  Space,
+  Badge,
+  theme,
   Drawer,
-  AppBar,
-  Toolbar,
-  Typography,
-  IconButton,
-  useTheme,
-  useMediaQuery
-} from '@mui/material';
+  Typography
+} from 'antd';
 import {
-  Menu as MenuIcon,
-  AccountCircle,
-  Notifications,
-  Logout
-} from '@mui/icons-material';
+  MenuOutlined,
+  UserOutlined,
+  BellOutlined,
+  LogoutOutlined,
+  SettingOutlined
+} from '@ant-design/icons';
+import type { MenuProps } from 'antd';
 
 // Components
 import Sidebar from './sidebar';
 import { useAuth } from '../../store/auth-context';
+import NotificationBell from '../common/notification-bell';
+
+const { Header, Sider, Content } = AntLayout;
 
 // Drawer width
 const DRAWER_WIDTH = 280;
 
 const Layout: React.FC = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logout } = useAuth();
-
-  // Handle drawer toggle
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
-  };
+  const { token } = theme.useToken();
 
   // Handle logout
   const handleLogout = async () => {
@@ -44,112 +46,169 @@ const Layout: React.FC = () => {
     }
   };
 
-  // Drawer content
-  const drawer = (
-    <Sidebar onClose={() => setMobileOpen(false)} />
-  );
+  // User dropdown menu
+  const userMenuItems: MenuProps['items'] = [
+    {
+      key: 'profile',
+      icon: <UserOutlined />,
+      label: 'Profile',
+    },
+    {
+      key: 'settings',
+      icon: <SettingOutlined />,
+      label: 'Settings',
+    },
+    {
+      type: 'divider',
+    },
+    {
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: 'Logout',
+      onClick: handleLogout,
+    },
+  ];
+
+  // Handle drawer toggle
+  const handleDrawerToggle = () => {
+    setMobileOpen(!mobileOpen);
+  };
 
   return (
-    <Box sx={{ display: 'flex' }}>
-      {/* App Bar */}
-      <AppBar
-        position="fixed"
-        sx={{
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          ml: { md: `${DRAWER_WIDTH}px` },
-          zIndex: theme.zIndex.drawer + 1,
-          background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-          boxShadow: '0 4px 20px rgba(30, 58, 138, 0.15)'
-        }}
-      >
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ mr: 2, display: { md: 'none' } }}
-          >
-            <MenuIcon />
-          </IconButton>
-          
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-            Electrical Shop Management System
-          </Typography>
-          
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton color="inherit">
-              <Notifications />
-            </IconButton>
-            
-            <IconButton color="inherit">
-              <AccountCircle />
-            </IconButton>
-            
-            <IconButton color="inherit" onClick={handleLogout}>
-              <Logout />
-            </IconButton>
-          </Box>
-        </Toolbar>
-      </AppBar>
-
+    <AntLayout style={{ minHeight: '100vh' }}>
       {/* Sidebar */}
-      <Box
-        component="nav"
-        sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}
+      <Sider
+        trigger={null}
+        collapsible
+        collapsed={collapsed}
+        width={DRAWER_WIDTH}
+        style={{
+          background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+          borderRight: `1px solid ${token.colorBorder}`,
+          boxShadow: '4px 0 20px rgba(0, 0, 0, 0.1)',
+          position: 'fixed',
+          height: '100vh',
+          left: 0,
+          top: 0,
+          zIndex: 1000,
+        }}
+        className="sidebar-sider"
       >
-        {/* Mobile drawer */}
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true // Better open performance on mobile
-          }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': {
-              boxSizing: 'border-box',
-              width: DRAWER_WIDTH,
-              borderRight: '1px solid #e2e8f0',
-              boxShadow: '4px 0 20px rgba(0, 0, 0, 0.1)'
-            }
-          }}
-        >
-          {drawer}
-        </Drawer>
-        
-        {/* Desktop drawer */}
-        <Drawer
-          variant="permanent"
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': {
-              boxSizing: 'border-box',
-              width: DRAWER_WIDTH,
-              borderRight: '1px solid #e2e8f0',
-              boxShadow: '4px 0 20px rgba(0, 0, 0, 0.1)'
-            }
-          }}
-          open
-        >
-          {drawer}
-        </Drawer>
-      </Box>
+        <Sidebar 
+          collapsed={collapsed} 
+          onClose={() => setMobileOpen(false)} 
+        />
+      </Sider>
 
-      {/* Main content */}
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          p: 3,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          mt: '64px' // App bar height
+      {/* Mobile Drawer */}
+      <Drawer
+        title="Navigation"
+        placement="left"
+        onClose={handleDrawerToggle}
+        open={mobileOpen}
+        width={DRAWER_WIDTH}
+        bodyStyle={{ padding: 0 }}
+        headerStyle={{
+          background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
+          color: 'white',
+          border: 'none',
         }}
       >
-        <Outlet />
-      </Box>
-    </Box>
+        <Sidebar 
+          collapsed={false} 
+          onClose={() => setMobileOpen(false)} 
+        />
+      </Drawer>
+
+      {/* Main Layout */}
+      <AntLayout style={{ marginLeft: collapsed ? 80 : DRAWER_WIDTH }}>
+        {/* Header */}
+        <Header
+          style={{
+            padding: '0 24px',
+            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+            boxShadow: '0 4px 20px rgba(30, 58, 138, 0.15)',
+            position: 'sticky',
+            top: 0,
+            zIndex: 999,
+            height: 64,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Space>
+                          <Button
+                type="text"
+                icon={<MenuOutlined />}
+                onClick={handleDrawerToggle}
+                style={{ 
+                  color: 'white',
+                  fontSize: '16px',
+                }}
+                className="md:hidden"
+              />
+            
+            <Typography.Title
+              level={4}
+              style={{
+                color: 'white',
+                margin: 0,
+                fontWeight: 600,
+              }}
+              className="hidden xs:block"
+            >
+              Electrical Shop Management System
+            </Typography.Title>
+          </Space>
+
+          <Space size="middle">
+            {/* Notifications */}
+            <NotificationBell />
+
+            {/* User Menu */}
+            <Dropdown
+              menu={{ items: userMenuItems }}
+              placement="bottomRight"
+              trigger={['click']}
+            >
+              <Space style={{ cursor: 'pointer' }}>
+                <Avatar
+                  size="large"
+                  icon={<UserOutlined />}
+                  style={{
+                    backgroundColor: '#f59e0b',
+                    border: '2px solid rgba(255, 255, 255, 0.3)',
+                  }}
+                />
+                <Typography.Text
+                  style={{
+                    color: 'white',
+                    fontWeight: 500,
+                  }}
+                  className="hidden xs:block"
+                >
+                  {user?.fullName || 'User'}
+                </Typography.Text>
+              </Space>
+            </Dropdown>
+          </Space>
+        </Header>
+
+        {/* Main Content */}
+        <Content
+          style={{
+            margin: '24px',
+            padding: '24px',
+            background: '#f5f5f5',
+            borderRadius: '8px',
+            minHeight: 'calc(100vh - 112px)',
+          }}
+        >
+          <Outlet />
+        </Content>
+      </AntLayout>
+    </AntLayout>
   );
 };
 

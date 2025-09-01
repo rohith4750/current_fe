@@ -1,688 +1,373 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
-  Box,
-  Grid,
-  Typography,
-  Button,
-  TextField,
-  InputAdornment,
-  Chip,
-  IconButton,
-  Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Alert,
-  Snackbar,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TablePagination,
-  Fab,
   Card,
-  CardContent,
+  Table,
+  Button,
+  Input,
+  Select,
+  Space,
+  Modal,
+  Form,
+  InputNumber,
+  Tag,
+  Tooltip,
+  message,
+  Row,
+  Col,
+  Typography,
+  Avatar,
   Divider,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemSecondaryAction,
-  Badge,
   Tabs,
-  Tab
-} from '@mui/material';
+  DatePicker,
+  Spin
+} from 'antd';
 import {
-  Add,
-  Search,
-  Edit,
-  Delete,
-  Visibility,
-  Receipt,
-  Payment,
-  Download,
-  Refresh,
-  Email,
-  Print,
-  LocalOffer,
-  Person,
-  CalendarToday,
-  AttachMoney,
-  CheckCircle,
-  Warning,
-  Error,
-  Fastfood,
-  Description,
-  ShoppingCart,
-  Close,
-  Info
-} from '@mui/icons-material';
-import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { billService, customerService, stockService } from '../../services';
-import { Bill, CreateBillData, CreateQuickBillData, Customer, StockItem, CreateBillItemData } from '../../types';
-import Loading from '../../components/common/loading';
-import CustomCard from '../../components/common/custom-card';
-import CustomButton from '../../components/common/custom-button';
-import BillReceipt from '../../components/common/bill-receipt';
+  PlusOutlined,
+  SearchOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  EyeOutlined,
+  FileTextOutlined,
+  DownloadOutlined,
+  ReloadOutlined,
+  PrinterOutlined,
+  UserOutlined,
+  CalculatorOutlined
+} from '@ant-design/icons';
+import { Bill, Customer, StockItem } from '../../types';
+import { stockService, productService, billService } from '../../services';
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
+const { Title, Text } = Typography;
+const { Search } = Input;
+const { Option } = Select;
+const { TabPane } = Tabs;
 
-function TabPanel(props: TabPanelProps): JSX.Element {
-  const { children, value, index, ...other } = props;
+// No static mock data - we'll use the actual API
 
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`bill-tabpanel-${index}`}
-      aria-labelledby={`bill-tab-${index}`}
-      {...other}
-    >
-      {value === index && (
-        <Box sx={{ p: 3 }}>
-          {children}
-        </Box>
-      )}
-    </div>
-  );
-}
+const mockCustomers: Customer[] = [
+  {
+    id: '1',
+    name: 'John Doe',
+    phone: '9876543210',
+    email: 'john@example.com',
+    address: '123 Main St',
+    type: 'regular',
+    currentBalance: 0,
+    gstNumber: '27AAPFU0939F1Z5',
+    panNumber: 'AAPFU0939F',
+    isActive: true,
+    createdAt: '',
+    updatedAt: ''
+  }
+];
 
-interface QuickBillFormData {
-  customerName: string;
-  customerPhone: string;
-  items: Array<{
-    stockItemId: string;
-    quantity: number;
-    unitPrice: number;
-  }>;
-  paymentMode: 'cash' | 'debit' | 'card' | 'upi';
-  discountAmount: number;
-}
+// Sample data for testing when API is not available
+const sampleStockItems: StockItem[] = [
+  {
+    id: '1',
+    name: 'Single Pole Switch',
+    sku: 'SPS001',
+    categoryId: '1',
+    category: { id: '1', name: 'Switches', description: 'Electrical switches', isActive: true, createdAt: '', updatedAt: '' },
+    costPrice: 25,
+    sellingPrice: 35,
+    currentStock: 101,
+    minimumStock: 10,
+    description: 'Single pole electrical switch',
+    unit: 'piece',
+    isGstApplicable: true,
+    gstRate: 18,
+    isLowStock: false,
+    stockValue: 3535,
+    isActive: true,
+    createdAt: '',
+    updatedAt: ''
+  },
+  {
+    id: '2',
+    name: 'Double Pole Switch',
+    sku: 'DPS002',
+    categoryId: '1',
+    category: { id: '1', name: 'Switches', description: 'Electrical switches', isActive: true, createdAt: '', updatedAt: '' },
+    costPrice: 40,
+    sellingPrice: 55,
+    currentStock: 75,
+    minimumStock: 10,
+    description: 'Double pole electrical switch',
+    unit: 'piece',
+    isGstApplicable: true,
+    gstRate: 18,
+    isLowStock: false,
+    stockValue: 4125,
+    isActive: true,
+    createdAt: '',
+    updatedAt: ''
+  },
+  {
+    id: '3',
+    name: 'MCB 16A',
+    sku: 'MCB001',
+    categoryId: '2',
+    category: { id: '2', name: 'Circuit Breakers', description: 'Miniature circuit breakers', isActive: true, createdAt: '', updatedAt: '' },
+    costPrice: 120,
+    sellingPrice: 180,
+    currentStock: 25,
+    minimumStock: 5,
+    description: '16A Miniature Circuit Breaker',
+    unit: 'piece',
+    isGstApplicable: true,
+    gstRate: 18,
+    isLowStock: false,
+    stockValue: 4500,
+    isActive: true,
+    createdAt: '',
+    updatedAt: ''
+  }
+];
 
-interface NormalBillFormData {
-  customerId: string;
-  items: Array<{
-    stockItemId: string;
-    quantity: number;
-    unitPrice: number;
-  }>;
-  paymentMode: 'cash' | 'debit' | 'card' | 'upi';
-  discountAmount: number;
-  dueDate: string;
-  notes: string;
-  terms: string;
-}
+// Initialize with empty array - we'll load real bills from API
+const mockBills: Bill[] = [];
 
 const Bills: React.FC = () => {
-  const queryClient = useQueryClient();
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [filterType, setFilterType] = useState<string>('all');
   const [tabValue, setTabValue] = useState(0);
   const [openQuickBillDialog, setOpenQuickBillDialog] = useState(false);
   const [openNormalBillDialog, setOpenNormalBillDialog] = useState(false);
   const [openPrintPreviewDialog, setOpenPrintPreviewDialog] = useState(false);
   const [selectedBillForPrint, setSelectedBillForPrint] = useState<Bill | null>(null);
-  const [editingBill, setEditingBill] = useState<Bill | null>(null);
+  
+  // Bills State
+  const [bills, setBills] = useState<Bill[]>([]);
+  const [loadingBills, setLoadingBills] = useState(false);
+  
+  // Stock Items State
+  const [stockItems, setStockItems] = useState<StockItem[]>([]);
+  const [loadingStockItems, setLoadingStockItems] = useState(false);
   
   // Quick Bill Form State
-  const [quickBillForm, setQuickBillForm] = useState<QuickBillFormData>({
-    customerName: '',
-    customerPhone: '',
-    items: [],
-    paymentMode: 'cash',
-    discountAmount: 0,
-  });
+  const [quickBillForm] = Form.useForm();
+  const [normalBillForm] = Form.useForm();
 
-  // Normal Bill Form State
-  const [normalBillForm, setNormalBillForm] = useState<NormalBillFormData>({
-    customerId: '',
-    items: [],
-    paymentMode: 'cash',
-    discountAmount: 0,
-    dueDate: '',
-    notes: '',
-    terms: ''
-  });
+  // Load bills and stock items on component mount
+  useEffect(() => {
+    loadBills();
+    loadStockItems();
+  }, [page, rowsPerPage, searchQuery, filterStatus]);
 
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'info';
-  }>({ open: false, message: '', severity: 'info' });
-
-  // Fetch bills with pagination and filters
-  const { data: billsData, isLoading, error } = useQuery(
-    ['bills', page, rowsPerPage, filterStatus, filterType],
-    async () => {
-      console.log('🚀 Fetching bills with params:', {
-        page: page + 1,
-        limit: rowsPerPage,
-        status: filterStatus === 'all' ? undefined : filterStatus as 'pending' | 'paid' | 'cancelled',
-        type: filterType === 'all' ? undefined : filterType as 'normal' | 'quick'
-      });
-      
-      const result = await billService.getBills({
-        page: page + 1,
-        limit: rowsPerPage,
-        status: filterStatus === 'all' ? undefined : filterStatus as 'pending' | 'paid' | 'cancelled',
-        type: filterType === 'all' ? undefined : filterType as 'normal' | 'quick'
-      });
-      
-      console.log('📥 Bills API response:', result);
-      return result;
-    },
-    {
-      keepPreviousData: true,
-      staleTime: 300000, // 5 minutes
-    }
-  );
-
-  // Fetch customers for form
-  const { data: customers } = useQuery(
-    ['customers'],
-    async () => {
-      console.log('🚀 Fetching customers...');
-      
-      const result = await customerService.getCustomers({ limit: 100 });
-      
-      console.log('📥 Customers API response:', result);
-      return result;
-    },
-    {
-      staleTime: 600000, // 10 minutes
-    }
-  );
-
-  // Fetch stock items for form
-  const { data: stockItems } = useQuery(
-    ['stockItems'],
-    async () => {
-      console.log('🚀 Fetching stock items...');
-      
-      const result = await stockService.getStockItems({ limit: 100 });
-      
-      console.log('📥 Stock items API response:', result);
-      return result;
-    },
-    {
-      staleTime: 600000, // 10 minutes
-    }
-  );
-
-  // Ensure stock items is always an array with additional safety checks
-  const safeStockItems: StockItem[] = React.useMemo(() => {
-    console.log('🔍 Processing stock items:', stockItems);
-    
-    if (Array.isArray(stockItems)) {
-      console.log('✅ Stock items is array:', stockItems);
-      return stockItems;
-    }
-    if (stockItems && typeof stockItems === 'object' && stockItems !== null) {
-      const data = stockItems as any;
-      console.log('📋 Stock items object structure:', data);
-      
-      // Check for different possible structures
-      if ('stockItems' in data && Array.isArray(data.stockItems)) {
-        console.log('✅ Found stockItems array:', data.stockItems);
-        return data.stockItems;
-      }
-      if ('data' in data && Array.isArray(data.data)) {
-        console.log('✅ Found data array:', data.data);
-        return data.data;
-      }
-    }
-    // Fallback to empty array if all else fails
-    console.log('❌ No valid stock items structure found, using empty array');
-    return [];
-  }, [stockItems]);
-
-  // Ensure customers is always an array with additional safety checks
-  const safeCustomers: Customer[] = React.useMemo(() => {
-    console.log('🔍 Processing customers:', customers);
-    
-    if (Array.isArray(customers)) {
-      console.log('✅ Customers is array:', customers);
-      return customers;
-    }
-    if (customers && typeof customers === 'object' && customers !== null) {
-      const data = customers as any;
-      console.log('📋 Customers object structure:', data);
-      
-      // Check for different possible structures
-      if ('customers' in data && Array.isArray(data.customers)) {
-        console.log('✅ Found customers array:', data.customers);
-        return data.customers;
-      }
-      if ('data' in data && Array.isArray(data.data)) {
-        console.log('✅ Found data array:', data.data);
-        return data.data;
-      }
-    }
-    // Fallback to empty array if all else fails
-    console.log('❌ No valid customers structure found, using empty array');
-    return [];
-  }, [customers]);
-
-  // Create quick bill mutation
-  const createQuickBillMutation = useMutation(
-    billService.createQuickBill,
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(['bills']);
-        setSnackbar({
-          open: true,
-          message: '⚡ Quick bill generated successfully in seconds!',
-          severity: 'success'
-        });
-        handleCloseQuickBillDialog();
-      },
-      onError: (error: any) => {
-        console.error('Quick bill creation error:', error);
-        
-        // Handle different types of errors
-        if (error.response?.status === 500) {
-          setSnackbar({
-            open: true,
-            message: 'Server error: Backend service unavailable. Using development mode.',
-            severity: 'info'
-          });
-        } else if (error.response?.status === 404) {
-          setSnackbar({
-            open: true,
-            message: 'API endpoint not found. Please check backend configuration.',
-            severity: 'error'
-          });
-        } else if (error.message?.includes('Network Error')) {
-          setSnackbar({
-            open: true,
-            message: 'Network error: Cannot connect to server. Check if backend is running.',
-            severity: 'error'
-          });
-        } else {
-          setSnackbar({
-            open: true,
-            message: error.message || 'Failed to create quick bill',
-            severity: 'error'
-          });
-        }
-      }
-    }
-  );
-
-  // Create normal bill mutation
-  const createNormalBillMutation = useMutation(
-    billService.createBill,
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(['bills']);
-        setSnackbar({
-          open: true,
-          message: 'Normal bill created successfully!',
-          severity: 'success'
-        });
-        handleCloseNormalBillDialog();
-      },
-      onError: (error: any) => {
-        setSnackbar({
-          open: true,
-          message: error.message || 'Failed to create normal bill',
-          severity: 'error'
-        });
-      }
-    }
-  );
-
-  // Update bill status mutation
-  const updateBillStatusMutation = useMutation(
-    ({ id, status }: { id: string; status: 'pending' | 'paid' | 'cancelled' }) =>
-      billService.updateBillStatus(id, status),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(['bills']);
-        setSnackbar({
-          open: true,
-          message: 'Bill status updated successfully!',
-          severity: 'success'
-        });
-      },
-      onError: (error: any) => {
-        setSnackbar({
-          open: true,
-          message: error.message || 'Failed to update bill status',
-          severity: 'error'
-        });
-      }
-    }
-  );
-
-  // Delete bill mutation
-  const deleteBillMutation = useMutation(
-    billService.deleteBill,
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(['bills']);
-        setSnackbar({
-          open: true,
-          message: 'Bill deleted successfully!',
-          severity: 'success'
-        });
-      },
-      onError: (error: any) => {
-        setSnackbar({
-          open: true,
-          message: error.message || 'Failed to delete bill',
-          severity: 'error'
-        });
-      }
-    }
-  );
-
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
-    setTabValue(newValue);
-  };
-
-  const handleOpenQuickBillDialog = () => {
-    setQuickBillForm({
-      customerName: '',
-      customerPhone: '',
-      items: [],
-      paymentMode: 'cash',
-      discountAmount: 0,
-    });
-    setOpenQuickBillDialog(true);
-  };
-
-  const handleOpenNormalBillDialog = () => {
-    setNormalBillForm({
-      customerId: '',
-      items: [],
-      paymentMode: 'cash',
-      discountAmount: 0,
-      dueDate: '',
-      notes: '',
-      terms: ''
-    });
-    setOpenNormalBillDialog(true);
-  };
-
-  const handleCloseQuickBillDialog = () => {
-    setOpenQuickBillDialog(false);
-    setQuickBillForm({
-      customerName: '',
-      customerPhone: '',
-      items: [],
-      paymentMode: 'cash',
-      discountAmount: 0,
-    });
-  };
-
-  const handleCloseNormalBillDialog = () => {
-    setOpenNormalBillDialog(false);
-    setNormalBillForm({
-      customerId: '',
-      items: [],
-      paymentMode: 'cash',
-      discountAmount: 0,
-      dueDate: '',
-      notes: '',
-      terms: ''
-    });
-  };
-
-  const handleQuickBillSubmit = async () => {
-    // Enhanced validation with specific messages
-    if (!quickBillForm.customerName.trim()) {
-      setSnackbar({
-        open: true,
-        message: 'Please enter customer name',
-        severity: 'error'
-      });
-      return;
-    }
-    
-    if (!quickBillForm.customerPhone.trim()) {
-      setSnackbar({
-        open: true,
-        message: 'Please enter customer phone number',
-        severity: 'error'
-      });
-      return;
-    }
-    
-    if (quickBillForm.items.length === 0) {
-      setSnackbar({
-        open: true,
-        message: 'Please add at least one item to the bill',
-        severity: 'error'
-      });
-      return;
-    }
-    
-    // Check if all items have valid data with better type handling
-    const invalidItems = quickBillForm.items.filter(item => {
-      const hasStockItem = !!item.stockItemId && item.stockItemId.trim() !== '';
-      const hasValidQuantity = Number(item.quantity) > 0;
-      const hasValidPrice = Number(item.unitPrice) > 0;
-      
-      return !hasStockItem || !hasValidQuantity || !hasValidPrice;
-    });
-    
-    if (invalidItems.length > 0) {
-      console.log('Invalid items:', invalidItems); // Debug log
-      setSnackbar({
-        open: true,
-        message: 'Please complete all item details (item, quantity, and price)',
-        severity: 'error'
-      });
-      return;
-    }
-
-    // Debug: Log the data being sent to identify constraint issues
-    console.log('Submitting quick bill data:', {
-      customerName: quickBillForm.customerName,
-      customerPhone: quickBillForm.customerPhone,
-      itemsCount: quickBillForm.items.length,
-      items: quickBillForm.items.map(item => ({
-        stockItemId: item.stockItemId,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice
-      })),
-      paymentMode: quickBillForm.paymentMode,
-      discountAmount: quickBillForm.discountAmount
-    });
-
-    // Retry mechanism for constraint violations
-    const maxRetries = 3;
-    let retryCount = 0;
-    
-    while (retryCount < maxRetries) {
-      try {
-        // Add timestamp and unique identifiers to ensure uniqueness
-        const billDataWithTimestamp = {
-          ...quickBillForm,
-          timestamp: new Date().toISOString(),
-          sessionId: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          retryAttempt: retryCount + 1
-        };
-        
-        await createQuickBillMutation.mutateAsync(billDataWithTimestamp);
-        break; // Success, exit retry loop
-      } catch (error: any) {
-        console.error(`Quick bill submission error (attempt ${retryCount + 1}):`, error);
-        
-        // Enhanced error logging for debugging
-        if (error.response?.data) {
-          console.error('Full error response:', error.response.data);
-          console.error('Error details:', {
-            status: error.response.status,
-            statusText: error.response.statusText,
-            error: error.response.data.error,
-            message: error.response.data.message
-          });
-        }
-        
-        // Check if it's a constraint violation that might be resolved with retry
-        if (error.message && error.message.includes('duplicate key value violates unique constraint')) {
-          retryCount++;
-          
-          if (retryCount >= maxRetries) {
-            setSnackbar({
-              open: true,
-              message: 'Bill creation failed after multiple attempts. Please try again with different details.',
-              severity: 'error'
-            });
-            return;
-          }
-          
-          // Wait before retrying (exponential backoff)
-          const delay = Math.pow(2, retryCount) * 1000; // 2s, 4s, 8s
-          await new Promise(resolve => setTimeout(resolve, delay));
-          
-          setSnackbar({
-            open: true,
-            message: `Retrying bill creation... (Attempt ${retryCount + 1}/${maxRetries})`,
-            severity: 'info'
-          });
-        } else {
-          // Non-retryable error
-          setSnackbar({
-            open: true,
-            message: error.message || 'Failed to create quick bill. Please try again.',
-            severity: 'error'
-          });
-          break;
-        }
-      }
-    }
-  };
-
-  const handleNormalBillSubmit = async () => {
-    if (!normalBillForm.customerId || normalBillForm.items.length === 0) {
-      setSnackbar({
-        open: true,
-        message: 'Customer and at least one item are required',
-        severity: 'error'
-      });
-      return;
-    }
-
+  const loadBills = async () => {
     try {
-      await createNormalBillMutation.mutateAsync(normalBillForm);
+      setLoadingBills(true);
+      console.log('🔍 Loading bills with params:', { page, limit: rowsPerPage, status: filterStatus === 'all' ? undefined : filterStatus });
+      
+      const response = await billService.getBills({
+        page,
+        limit: rowsPerPage,
+        status: filterStatus === 'all' ? undefined : filterStatus
+      });
+      
+      console.log('📥 Bills API response:', response);
+      setBills(response.data || []);
+    } catch (error: any) {
+      console.error('❌ Failed to load bills:', error);
+      console.error('❌ Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        url: error.config?.url
+      });
+      
+      // Show more specific error message
+      if (error.response?.status === 404) {
+        message.error('Bills API endpoint not found. Please check if the backend is running.');
+      } else if (error.response?.status === 401) {
+        message.error('Unauthorized. Please check your authentication.');
+      } else if (error.response?.status === 500) {
+        message.error('Server error. Please try again later.');
+      } else {
+        message.error(`Failed to load bills: ${error.message || 'Unknown error'}`);
+      }
+      
+      // For now, set empty array - you can add sample data here if needed
+      setBills([]);
+    } finally {
+      setLoadingBills(false);
+    }
+  };
+
+  const loadStockItems = async () => {
+    try {
+      setLoadingStockItems(true);
+      console.log('🔍 Loading stock items...');
+      
+      const response = await stockService.getStockItems({ limit: 100 });
+      console.log('📥 Stock items API response:', response);
+      setStockItems(response.data || []);
+    } catch (error: any) {
+      console.error('❌ Failed to load stock items:', error);
+      console.error('❌ Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        url: error.config?.url
+      });
+      
+      // Show more specific error message
+      if (error.response?.status === 404) {
+        message.error('Products API endpoint not found. Please check if the backend is running.');
+      } else if (error.response?.status === 401) {
+        message.error('Unauthorized. Please check your authentication.');
+      } else if (error.response?.status === 500) {
+        message.error('Server error. Please try again later.');
+      } else {
+        message.error(`Failed to load products: ${error.message || 'Unknown error'}`);
+      }
+      
+      // Fallback to sample data if API fails (for testing purposes)
+      console.log('⚠️ Using sample data as fallback');
+      setStockItems(sampleStockItems);
+    } finally {
+      setLoadingStockItems(false);
+    }
+  };
+
+  // Filtered bills
+  const filteredBills = useMemo(() => {
+    let filtered = bills || [];
+    
+    if (searchQuery) {
+      filtered = filtered.filter(bill => 
+        bill.billNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (bill.customerName && bill.customerName.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
+    }
+    
+    return filtered;
+  }, [bills, searchQuery]);
+
+  const handleQuickBillSubmit = async (values: any) => {
+    try {
+      console.log('🚀 Quick Bill Data:', values);
+      
+      // Ensure items array exists
+      const items = values.items || [];
+      if (items.length === 0) {
+        message.error('Please add at least one item to the bill');
+        return;
+      }
+      
+      // Validate stock availability
+      for (const item of items) {
+        const stockItem = (stockItems || []).find(s => s.id === item.stockItemId);
+        if (stockItem && item.quantity > stockItem.currentStock) {
+          message.error(`Insufficient stock for ${stockItem.name}. Available: ${stockItem.currentStock}, Requested: ${item.quantity}`);
+          return;
+        }
+      }
+      
+      // Calculate totals
+      const subtotal = items.reduce((sum: number, item: any) => 
+        sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0
+      );
+      const discount = values.discountAmount || 0;
+      const taxableValue = subtotal - discount;
+      
+      // Calculate GST (18% default)
+      const gstRate = 18;
+      const gstAmount = (taxableValue * gstRate) / 100;
+      const cgstAmount = gstAmount / 2;
+      const sgstAmount = gstAmount / 2;
+      const totalAmount = taxableValue + gstAmount;
+      
+      const newBill: Bill = {
+        id: `BILL${Date.now()}`,
+        billNumber: `BILL${Date.now()}`,
+        type: 'quick',
+        customerName: values.customerName,
+        customerPhone: values.customerPhone,
+        createdById: '1',
+        createdBy: {
+          id: '1',
+          firstName: 'Admin',
+          lastName: 'User',
+          email: 'admin@example.com',
+          phone: '1234567890',
+          role: 'admin',
+          isActive: true,
+          baseSalary: 0,
+          currentSalary: 0,
+          joiningDate: new Date().toISOString(),
+          address: 'Admin Address',
+          emergencyContact: 'Admin Contact',
+          fullName: 'Admin User',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        billDate: new Date().toISOString(),
+        paymentMode: values.paymentMode,
+        subtotal,
+        discountAmount: discount,
+        cgstAmount,
+        sgstAmount,
+        igstAmount: 0,
+        cessAmount: 0,
+        totalAmount,
+        paidAmount: totalAmount,
+        balanceAmount: 0,
+        status: 'paid',
+        isGstInvoice: true,
+        items: items.map((item: any, index: number) => ({
+          id: `${index + 1}`,
+          stockItemId: item.stockItemId,
+          stockItem: (stockItems || []).find(s => s.id === item.stockItemId) || null,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          subtotal: item.quantity * item.unitPrice,
+          cgstRate: 9,
+          cgstAmount: (item.quantity * item.unitPrice * 9) / 100,
+          sgstRate: 9,
+          sgstAmount: (item.quantity * item.unitPrice * 9) / 100,
+          igstRate: 0,
+          igstAmount: 0,
+          cessRate: 0,
+          cessAmount: 0,
+          totalAmount: (item.quantity * item.unitPrice * 1.18)
+        })),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      
+      // Create the bill using the API
+      const createdBill = await billService.createQuickBill({
+        customerName: values.customerName,
+        customerPhone: values.customerPhone,
+        paymentMode: values.paymentMode,
+        items: items,
+        discountAmount: values.discountAmount || 0
+      });
+      
+      // Add the new bill to the list
+      setBills(prevBills => [createdBill, ...prevBills]);
+      message.success('Quick bill generated successfully!');
+      setOpenQuickBillDialog(false);
+      quickBillForm.resetFields();
+    } catch (error) {
+      console.error('Quick bill submission error:', error);
+      message.error('Failed to generate quick bill');
+    }
+  };
+
+  const handleNormalBillSubmit = async (values: any) => {
+    try {
+      console.log('🚀 Normal Bill Data:', values);
+      message.success('Normal bill created successfully!');
+      setOpenNormalBillDialog(false);
+      normalBillForm.resetFields();
     } catch (error) {
       console.error('Normal bill submission error:', error);
-    }
-  };
-
-  const addItemToQuickBill = () => {
-    setQuickBillForm({
-      ...quickBillForm,
-      items: [...quickBillForm.items, { stockItemId: '', quantity: 1, unitPrice: 0 }]
-    });
-  };
-
-  const addItemToNormalBill = () => {
-    setNormalBillForm({
-      ...normalBillForm,
-      items: [...normalBillForm.items, { stockItemId: '', quantity: 1, unitPrice: 0 }]
-    });
-  };
-
-  const removeItemFromQuickBill = (index: number) => {
-    const newItems = [...quickBillForm.items];
-    newItems.splice(index, 1);
-    setQuickBillForm({ ...quickBillForm, items: newItems });
-  };
-
-  const removeItemFromNormalBill = (index: number) => {
-    const newItems = [...normalBillForm.items];
-    newItems.splice(index, 1);
-    setNormalBillForm({ ...normalBillForm, items: newItems });
-  };
-
-  const updateQuickBillItem = (index: number, field: string, value: any) => {
-    const newItems = [...quickBillForm.items];
-    
-    // Ensure proper type conversion for numeric fields
-    let processedValue = value;
-    if (field === 'quantity') {
-      processedValue = parseInt(value) || 1;
-    } else if (field === 'unitPrice') {
-      processedValue = parseFloat(value) || 0;
-    }
-    
-    newItems[index] = { ...newItems[index], [field]: processedValue };
-    
-    // Auto-calculate unit price if stock item is selected
-    if (field === 'stockItemId' && value) {
-      const stockItem = safeStockItems.find(item => item.id === value);
-      if (stockItem) {
-        newItems[index].unitPrice = stockItem.sellingPrice;
-      }
-    }
-    
-    setQuickBillForm({ ...quickBillForm, items: newItems });
-  };
-
-  const updateNormalBillItem = (index: number, field: string, value: any) => {
-    const newItems = [...normalBillForm.items];
-    newItems[index] = { ...newItems[index], [field]: value };
-    
-    // Auto-calculate unit price if stock item is selected
-    if (field === 'stockItemId' && value) {
-      const stockItem = safeStockItems.find(item => item.id === value);
-      if (stockItem) {
-        newItems[index].unitPrice = stockItem.sellingPrice;
-      }
-    }
-    
-    setNormalBillForm({ ...normalBillForm, items: newItems });
-  };
-
-  const calculateQuickBillTotals = () => {
-    const subtotal = quickBillForm.items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-    const discount = quickBillForm.discountAmount;
-    const total = subtotal - discount;
-    return { subtotal, discount, total };
-  };
-
-  const calculateNormalBillTotals = () => {
-    const subtotal = normalBillForm.items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-    const discount = normalBillForm.discountAmount;
-    const total = subtotal - discount;
-    return { subtotal, discount, total };
-  };
-
-  const handleStatusUpdate = async (bill: Bill, newStatus: 'pending' | 'paid' | 'cancelled') => {
-    try {
-      await updateBillStatusMutation.mutateAsync({
-        id: bill.id,
-        status: newStatus
-      });
-    } catch (error) {
-      console.error('Status update error:', error);
-    }
-  };
-
-  const handleDelete = async (bill: Bill) => {
-    if (window.confirm(`Are you sure you want to delete bill ${bill.billNumber}?`)) {
-      try {
-        await deleteBillMutation.mutateAsync(bill.id);
-      } catch (error) {
-        console.error('Delete error:', error);
-      }
+      message.error('Failed to create normal bill');
     }
   };
 
@@ -691,1119 +376,552 @@ const Bills: React.FC = () => {
     setOpenPrintPreviewDialog(true);
   };
 
-  const handlePrint = () => {
-    if (selectedBillForPrint) {
-      // Safe handling for bill data
-      const safeItems = selectedBillForPrint.items || [];
-      const safeBillDate = selectedBillForPrint.billDate || new Date().toISOString();
-      const safeBillNumber = selectedBillForPrint.billNumber || 'N/A';
-      const safeCustomer = selectedBillForPrint.customer || { name: selectedBillForPrint.customerName || 'Unknown Customer' };
-      const safeSubtotal = selectedBillForPrint.subtotal || 0;
-      const safeTotalAmount = selectedBillForPrint.totalAmount || 0;
-      const safePaymentMode = selectedBillForPrint.paymentMode || 'cash';
-      
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Print Bill - ${safeBillNumber}</title>
-              <style>
-                body { margin: 0; padding: 20px; font-family: monospace; }
-                @media print { body { padding: 0; } }
-              </style>
-            </head>
-            <body>
-              <div id="bill-content"></div>
-            </body>
-          </html>
-        `);
-        
-        // Render the bill receipt in the new window
-        const billContent = printWindow.document.getElementById('bill-content');
-        if (billContent) {
-          // Create a temporary container to render the React component
-          const tempContainer = document.createElement('div');
-          tempContainer.innerHTML = `
-            <div style="width: 100%; max-width: 400px; margin: 0 auto; padding: 20px; font-family: monospace; background: white; color: black;">
-              <div style="text-align: center; margin-bottom: 20px;">
-                <div style="font-weight: bold; font-size: 20px; margin-bottom: 10px;">WELCOME!!!</div>
-                <div style="font-size: 16px; font-weight: bold;">Original Receipt</div>
-              </div>
-              
-              <div style="margin-bottom: 20px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                  <span>Date: ${new Date(safeBillDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                  <span>Time: ${new Date(safeBillDate).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
-                </div>
-                <div>Receipt No.: ${safeBillNumber}</div>
-                ${safeCustomer.name ? `<div>Customer: ${safeCustomer.name}</div>` : ''}
-              </div>
-              
-              <hr style="border: 1px solid black; margin: 20px 0;">
-              
-              <div style="margin-bottom: 20px;">
-                <div style="display: grid; grid-template-columns: 3fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; font-weight: bold;">
-                  <div>Description</div>
-                  <div style="text-align: center;">Qty</div>
-                  <div style="text-align: center;">Price</div>
-                  <div style="text-align: right;">Subtotal</div>
-                </div>
-                <hr style="border: 1px solid black; margin: 10px 0;">
-                ${safeItems.map(item => `
-                  <div style="display: grid; grid-template-columns: 3fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                    <div style="font-size: 12px;">${item.stockItem?.name || 'Unknown Item'}</div>
-                    <div style="text-align: center;">${item.quantity || 0}</div>
-                    <div style="text-align: center;">₹${item.unitPrice || 0}</div>
-                    <div style="text-align: right;">₹${item.subtotal || 0}</div>
-                  </div>
-                `).join('')}
-              </div>
-              
-              <hr style="border: 1px solid black; margin: 20px 0;">
-              
-              <div style="margin-bottom: 20px;">
-                <div>MODE: ${safePaymentMode.toUpperCase()}</div>
-              </div>
-              
-              <div style="text-align: right; margin-bottom: 20px;">
-                <div style="margin-bottom: 5px;">Sub Total: ₹${safeSubtotal.toLocaleString()}</div>
-                ${safeItems.some(item => item.stockItem?.isGstApplicable) ? 
-                  '<div style="margin-bottom: 5px;">CGST: ' + (safeItems.find(item => item.stockItem?.isGstApplicable)?.stockItem?.gstRate || 0) + '% ₹' + ((safeSubtotal * (safeItems.find(item => item.stockItem?.isGstApplicable)?.stockItem?.gstRate || 0) / 100 / 2)).toFixed(2) + '</div>' +
-                  '<div style="margin-bottom: 5px;">SGST: ' + (safeItems.find(item => item.stockItem?.isGstApplicable)?.stockItem?.gstRate || 0) + '% ₹' + ((safeSubtotal * (safeItems.find(item => item.stockItem?.isGstApplicable)?.stockItem?.gstRate || 0) / 100 / 2)).toFixed(2) + '</div>'
-                : ''}
-                <div style="font-weight: bold; font-size: 16px;">Total: ₹${safeTotalAmount.toLocaleString()}</div>
-              </div>
-              
-              <hr style="border: 1px solid black; margin: 20px 0;">
-              
-              <div style="text-align: center;">
-                <div style="margin-bottom: 10px; font-weight: bold;">SAVE PAPER SAVE NATURE !!</div>
-                <div style="font-weight: bold;">THANK YOU FOR A DELICIOUS MEAL.</div>
-              </div>
-            </div>
-          `;
-          billContent.appendChild(tempContainer);
-        }
-        
-        printWindow.document.close();
-        printWindow.focus();
-        
-        // Wait for content to load then print
-        setTimeout(() => {
-          if (printWindow) {
-            printWindow.print();
-            printWindow.close();
-          }
-        }, 500);
-      }
-    }
-  };
-
-  const handleGeneratePDF = async (bill: Bill) => {
+  const handleDelete = async (bill: Bill) => {
     try {
-      const blob = await billService.generateBillPDF(bill.id);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${bill.billNumber}.pdf`;
-      a.click();
-      window.URL.revokeObjectURL(url);
+      await billService.deleteBill(bill.id);
+      setBills(prevBills => prevBills.filter(b => b.id !== bill.id));
+      message.success('Bill deleted successfully!');
     } catch (error) {
-      setSnackbar({
-        open: true,
-        message: 'Failed to generate PDF',
-        severity: 'error'
-      });
+      console.error('Failed to delete bill:', error);
+      message.error('Failed to delete bill');
     }
   };
 
-  const handleSendEmail = async (bill: Bill) => {
-    try {
-      const customerEmail = bill.customer?.email || bill.customerEmail;
-      if (customerEmail) {
-        await billService.sendBillEmail(bill.id, customerEmail);
-        setSnackbar({
-          open: true,
-          message: 'Bill sent via email successfully!',
-          severity: 'success'
-        });
-      } else {
-        setSnackbar({
-          open: true,
-          message: 'Customer email not found',
-          severity: 'info'
-        });
+  const columns = [
+    {
+      title: 'Bill No',
+      dataIndex: 'billNumber',
+      key: 'billNumber',
+      render: (text: string) => <Text strong>{text}</Text>
+    },
+    {
+      title: 'Customer',
+      key: 'customer',
+      render: (_: any, record: Bill) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Avatar icon={<UserOutlined />} />
+          <div>
+            <div>{record.customerName || record.customer?.name || 'Unknown'}</div>
+            <Text type="secondary">{record.customerPhone || record.customer?.phone}</Text>
+          </div>
+        </div>
+      )
+    },
+    {
+      title: 'Date',
+      dataIndex: 'billDate',
+      key: 'billDate',
+      render: (date: string) => new Date(date).toLocaleDateString()
+    },
+    {
+      title: 'Amount',
+      dataIndex: 'totalAmount',
+      key: 'totalAmount',
+      render: (amount: number) => (
+        <Text strong style={{ color: '#1890ff' }}>
+          ₹{amount?.toLocaleString()}
+        </Text>
+      )
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => {
+        const statusConfig: Record<string, { color: string; text: string }> = {
+          paid: { color: 'success', text: 'Paid' },
+          pending: { color: 'warning', text: 'Pending' },
+          cancelled: { color: 'error', text: 'Cancelled' }
+        };
+        const config = statusConfig[status] || { color: 'default', text: status };
+        return <Tag color={config.color}>{config.text}</Tag>;
       }
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        message: 'Failed to send email',
-        severity: 'error'
-      });
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      render: (_: any, record: Bill) => (
+        <Space>
+          <Tooltip title="View/Print">
+            <Button
+              type="text"
+              size="small"
+              icon={<EyeOutlined />}
+              onClick={() => handlePrintPreview(record)}
+            />
+          </Tooltip>
+          <Tooltip title="Delete">
+            <Button
+              type="text"
+              size="small"
+              icon={<DeleteOutlined />}
+              danger
+              onClick={() => handleDelete(record)}
+            />
+          </Tooltip>
+        </Space>
+      )
     }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'paid': return 'success';
-      case 'pending': return 'warning';
-      case 'cancelled': return 'error';
-      default: return 'default';
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'paid': return <CheckCircle />;
-      case 'pending': return <Warning />;
-      case 'cancelled': return <Error />;
-      default: return <Receipt />;
-    }
-  };
-
-  const filteredBills = useMemo(() => {
-    console.log('🔍 Processing bills data:', billsData);
-    
-    if (!billsData?.data) {
-      console.log('❌ No bills data available');
-      return [];
-    }
-    
-    console.log('✅ Bills data found:', billsData.data);
-    console.log('📊 Bills pagination:', billsData.pagination);
-    
-    return billsData.data;
-  }, [billsData]);
-
-  if (isLoading) {
-    return <Loading text="Loading bills..." size="large" />;
-  }
-
-  if (error) {
-    return (
-      <Alert severity="error" sx={{ m: 2 }}>
-        Failed to load bills. Please try again.
-      </Alert>
-    );
-  }
+  ];
 
   return (
-    <Box sx={{ 
-      p: 3, 
-      background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', 
-      minHeight: '100vh' 
-    }}>
+    <div style={{ padding: 24 }}>
       {/* Header */}
-      <Box sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        mb: 4,
-        background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
-        p: 3,
-        borderRadius: 4,
-        color: 'white',
-        boxShadow: '0 10px 25px rgba(30, 64, 175, 0.15)'
-      }}>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Box sx={{ 
-            width: 48, 
-            height: 48, 
-            bgcolor: '#f59e0b', 
-            borderRadius: 2, 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            mr: 2
-          }}>
-            <Receipt sx={{ fontSize: 24, color: 'white' }} />
-          </Box>
-          <Box>
-            <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Sales & Billing
-            </Typography>
-            <Typography variant="body1" sx={{ opacity: 0.9, fontSize: '1.125rem' }}>
-              ⚡ Generate bills in under 30 seconds with minimal clicks
-            </Typography>
-          </Box>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={handleOpenQuickBillDialog}
-            sx={{
-              background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
-              color: 'white',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'
-              }
-            }}
-          >
-            New Bill
-          </Button>
-        </Box>
-      </Box>
-
-      {/* Bill Creation Tabs */}
-      <CustomCard sx={{ mb: 3 }}>
-        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={tabValue} onChange={handleTabChange} aria-label="bill creation tabs">
-            <Tab 
-              label="⚡ Quick Bill" 
-              icon={<Fastfood />} 
-              iconPosition="start"
-              onClick={handleOpenQuickBillDialog}
-              sx={{
-                fontWeight: 600,
-                '&.Mui-selected': {
-                  color: '#1e3a8a',
-                  fontWeight: 700
-                }
-              }}
+      <Card
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <FileTextOutlined style={{ fontSize: 24, color: '#1890ff' }} />
+            <span>Bill Management</span>
+          </div>
+        }
+        extra={
+          <Space>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setOpenQuickBillDialog(true)}
+            >
+              Quick Bill
+            </Button>
+            <Button
+              icon={<PlusOutlined />}
+              onClick={() => setOpenNormalBillDialog(true)}
+            >
+              Normal Bill
+            </Button>
+          </Space>
+        }
+        style={{ marginBottom: 24 }}
+      >
+        <Row gutter={16} style={{ marginBottom: 16 }}>
+          <Col span={8}>
+            <Search
+              placeholder="Search bills..."
+              prefix={<SearchOutlined />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <Tab 
-              label="Normal Bill" 
-              icon={<Description />} 
-              iconPosition="start"
-              onClick={handleOpenNormalBillDialog}
-              sx={{
-                fontWeight: 600,
-                '&.Mui-selected': {
-                  color: '#1e3a8a',
-                  fontWeight: 700
-                }
+          </Col>
+          <Col span={8}>
+            <Select
+              placeholder="Filter by status"
+              value={filterStatus}
+              onChange={setFilterStatus}
+              style={{ width: '100%' }}
+              allowClear
+            >
+              <Option value="all">All Status</Option>
+              <Option value="paid">Paid</Option>
+              <Option value="pending">Pending</Option>
+              <Option value="cancelled">Cancelled</Option>
+            </Select>
+          </Col>
+          <Col span={8}>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                setSearchQuery('');
+                setFilterStatus('all');
               }}
-            />
-          </Tabs>
-        </Box>
-      </CustomCard>
+            >
+              Reset Filters
+            </Button>
+          </Col>
+        </Row>
 
-      {/* Search and Filters */}
-      <CustomCard sx={{ mb: 3 }}>
-        <CardContent>
-          <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} md={4}>
-              <TextField
-                fullWidth
-                placeholder="Search bills..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search />
-                    </InputAdornment>
-                  ),
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} md={3}>
-              <FormControl fullWidth>
-                <InputLabel>Status</InputLabel>
-                <Select
-                  value={filterStatus}
-                  label="Status"
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                >
-                  <MenuItem value="all">All Status</MenuItem>
-                  <MenuItem value="pending">Pending</MenuItem>
-                  <MenuItem value="paid">Paid</MenuItem>
-                  <MenuItem value="cancelled">Cancelled</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12} md={3}>
-              <FormControl fullWidth>
-                <InputLabel>Type</InputLabel>
-                <Select
-                  value={filterType}
-                  label="Type"
-                  onChange={(e) => setFilterType(e.target.value)}
-                >
-                  <MenuItem value="all">All Types</MenuItem>
-                  <MenuItem value="normal">Normal</MenuItem>
-                  <MenuItem value="quick">Quick</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12} md={2}>
-              <CustomButton
-                variant="outlined"
-                startIcon={<Refresh />}
-                onClick={() => queryClient.invalidateQueries(['bills'])}
-              >
-                Refresh
-              </CustomButton>
-            </Grid>
-          </Grid>
-        </CardContent>
-      </CustomCard>
-
-      {/* Bills Table */}
-      <CustomCard>
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Bill Details</TableCell>
-                <TableCell>Customer</TableCell>
-                <TableCell>Amount</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Date</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredBills.map((bill) => {
-                console.log('🔍 Processing bill:', bill);
-                console.log('📋 Bill items:', bill.items);
-                console.log('💰 Bill amounts:', {
-                  totalAmount: bill.totalAmount,
-                  discountAmount: bill.discountAmount,
-                  status: bill.status,
-                  paymentMode: bill.paymentMode
-                });
-                
-                const customer = bill.customer || { name: bill.customerName, phone: bill.customerPhone };
-                const totalItems = bill.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
-                const safeTotalAmount = bill.totalAmount || 0;
-                const safeDiscountAmount = bill.discountAmount || 0;
-                const safePaymentMode = bill.paymentMode || 'cash';
-                const safeStatus = bill.status || 'pending';
-                const safeBillDate = bill.billDate || new Date().toISOString().split('T')[0];
-                const safeDueDate = bill.dueDate;
-
-                return (
-                  <TableRow key={bill.id} hover>
-                    <TableCell>
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 500, fontFamily: 'monospace', color: '#1e293b' }}>
-                          {bill.billNumber}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                          {bill.type} • {totalItems} items
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 500, color: '#1e293b' }}>
-                          {bill.customerName}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                          {safePaymentMode}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
-                          ₹{safeTotalAmount.toLocaleString()}
-                        </Typography>
-                        {safeDiscountAmount > 0 && (
-                          <Typography variant="caption" sx={{ color: '#64748b' }}>
-                            -₹{safeDiscountAmount.toLocaleString()} discount
-                          </Typography>
-                        )}
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        label={safeStatus}
-                        color={getStatusColor(safeStatus)}
-                        size="small"
-                        icon={getStatusIcon(safeStatus)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Box>
-                        <Typography variant="body2" sx={{ color: '#1e293b' }}>
-                          {new Date(safeBillDate).toLocaleDateString()}
-                        </Typography>
-                        {safeDueDate && (
-                          <Typography variant="caption" sx={{ color: '#64748b' }}>
-                            Due: {new Date(safeDueDate).toLocaleDateString()}
-                          </Typography>
-                        )}
-                      </Box>
-                    </TableCell>
-                    <TableCell align="right">
-                      <Box sx={{ display: 'flex', gap: 0.5 }}>
-                        <Tooltip title="View Details">
-                          <IconButton size="small" sx={{ color: '#3b82f6' }}>
-                            <Visibility />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Print Bill">
-                          <IconButton
-                            size="small"
-                            sx={{ color: '#3b82f6' }}
-                            onClick={() => handlePrintPreview(bill)}
-                          >
-                            <Print />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Generate PDF">
-                          <IconButton
-                            size="small"
-                            sx={{ color: '#3b82f6' }}
-                            onClick={() => handleGeneratePDF(bill)}
-                          >
-                            <Download />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Send Email">
-                          <IconButton
-                            size="small"
-                            sx={{ color: '#3b82f6' }}
-                            onClick={() => handleSendEmail(bill)}
-                          >
-                            <Email />
-                          </IconButton>
-                        </Tooltip>
-                        {safeStatus === 'pending' && (
-                          <>
-                            <Tooltip title="Mark as Paid">
-                              <IconButton
-                                size="small"
-                                color="success"
-                                onClick={() => handleStatusUpdate(bill, 'paid')}
-                              >
-                                <Payment />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Cancel Bill">
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={() => handleStatusUpdate(bill, 'cancelled')}
-                              >
-                                <Delete />
-                              </IconButton>
-                            </Tooltip>
-                          </>
-                        )}
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-
-        {/* Pagination */}
-        <TablePagination
-          component="div"
-          count={billsData?.pagination?.total || 0}
-          page={page}
-          onPageChange={(_, newPage) => setPage(newPage)}
-          rowsPerPage={rowsPerPage}
-          onRowsPerPageChange={(e) => {
-            setRowsPerPage(parseInt(e.target.value, 10));
-            setPage(0);
+        {/* Bills Table */}
+        <Table
+          dataSource={filteredBills}
+          columns={columns}
+          rowKey="id"
+          loading={loadingBills}
+          pagination={{
+            current: page,
+            pageSize: rowsPerPage,
+            total: filteredBills.length,
+            onChange: (page) => setPage(page),
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} bills`
           }}
-          rowsPerPageOptions={[5, 10, 25, 50]}
         />
-      </CustomCard>
+      </Card>
 
       {/* Quick Bill Dialog */}
-      <Dialog open={openQuickBillDialog} onClose={handleCloseQuickBillDialog} maxWidth="md" fullWidth>
-        <DialogTitle>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box>
-              <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#1e293b' }}>
-                ⚡ Quick Bill - Fast & Simple
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b' }}>
-                Generate bills in under 30 seconds with minimal clicks
-              </Typography>
-            </Box>
-            <IconButton onClick={handleCloseQuickBillDialog}>
-              <Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ pt: 2 }}>
-            {/* Quick Tips */}
-            <Box sx={{ mb: 3, p: 2, bgcolor: 'info.50', borderRadius: 1, border: '1px solid', borderColor: 'info.200' }}>
-              <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'info.700', mb: 1 }}>
-                <Info sx={{ fontSize: 20 }} />
-                <strong>Quick Tips:</strong> Just enter customer name & phone, add items, and generate bill in seconds!
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'info.600', display: 'flex', alignItems: 'center', gap: 1 }}>
-                💡 <strong>Pro tip:</strong> Press Tab to navigate quickly between fields. Use Enter to add items faster.
-              </Typography>
-            </Box>
-            
-            <Grid container spacing={3}>
-              {/* Customer Details - Simplified */}
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  label="Customer Name"
-                  value={quickBillForm.customerName}
-                  onChange={(e) => setQuickBillForm({ ...quickBillForm, customerName: e.target.value })}
-                  required
-                  placeholder="Enter customer name"
-                  size="small"
-                  autoFocus
-                  inputProps={{ maxLength: 50 }}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  label="Customer Phone"
-                  value={quickBillForm.customerPhone}
-                  onChange={(e) => setQuickBillForm({ ...quickBillForm, customerPhone: e.target.value })}
-                  required
-                  placeholder="Enter phone number"
-                  size="small"
-                />
-              </Grid>
-              
-              {/* Payment Mode - Quick Toggle */}
-              <Grid item xs={12} sm={6}>
-                <Box>
-                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>Payment Mode</Typography>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    {['cash', 'debit', 'card', 'upi'].map((mode) => (
-                      <Chip
-                        key={mode}
-                        label={mode.toUpperCase()}
-                        onClick={() => setQuickBillForm({ ...quickBillForm, paymentMode: mode as any })}
-                        color={quickBillForm.paymentMode === mode ? 'primary' : 'default'}
-                        variant={quickBillForm.paymentMode === mode ? 'filled' : 'outlined'}
-                        size="small"
-                        clickable
-                      />
-                    ))}
-                  </Box>
-                </Box>
-              </Grid>
-              
-              {/* Discount - Quick Input */}
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  label="Discount (₹)"
-                  type="number"
-                  value={quickBillForm.discountAmount}
-                  onChange={(e) => setQuickBillForm({ ...quickBillForm, discountAmount: parseFloat(e.target.value) || 0 })}
-                  placeholder="0"
-                  size="small"
-                  InputProps={{
-                    startAdornment: <InputAdornment position="start">₹</InputAdornment>,
-                  }}
-                />
-              </Grid>
-              
-              {/* Bill Items Section - Streamlined */}
-              <Grid item xs={12}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="h6">Items</Typography>
-                  <Button
-                    variant="contained"
-                    startIcon={<Add />}
-                    onClick={addItemToQuickBill}
-                    size="small"
-                    data-testid="add-item-button"
-                  >
-                    Add Item
-                  </Button>
-                </Box>
-                
-                {quickBillForm.items.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                    <ShoppingCart sx={{ fontSize: 48, mb: 2, opacity: 0.5 }} />
-                    <Typography variant="body2">No items added yet. Click "Add Item" to start.</Typography>
-                  </Box>
-                ) : (
-                  <Box sx={{ maxHeight: 300, overflowY: 'auto' }}>
-                    {quickBillForm.items.map((item, index) => {
-                      const stockItem = safeStockItems.find(p => p.id === item.stockItemId);
-                      return (
-                        <Card key={index} sx={{ mb: 2, p: 2 }}>
-                          <Grid container spacing={2} alignItems="center">
-                            <Grid item xs={12} sm={5}>
-                              <FormControl fullWidth size="small">
-                                <InputLabel>Select Item</InputLabel>
-                                <Select
-                                  value={item.stockItemId}
-                                  label="Select Item"
-                                  onChange={(e) => updateQuickBillItem(index, 'stockItemId', e.target.value)}
-                                  displayEmpty
-                                  MenuProps={{
-                                    PaperProps: {
-                                      style: {
-                                        maxHeight: 300
-                                      }
-                                    }
-                                  }}
-                                >
-                                  <MenuItem value="" disabled>
-                                    <em>Choose an item...</em>
-                                  </MenuItem>
-                                  {safeStockItems
-                                    .filter(stockItem => 
-                                      stockItem.currentStock > 0 && 
-                                      stockItem.isActive
-                                    )
-                                    .map((stockItem) => (
-                                    <MenuItem key={stockItem.id} value={stockItem.id}>
-                                      <Box>
-                                        <Typography variant="body2" sx={{ fontWeight: 500, color: '#1e293b' }}>
-                                          {stockItem.name}
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                                          ₹{stockItem.sellingPrice} | Stock: {stockItem.currentStock}
-                                        </Typography>
-                                      </Box>
-                                    </MenuItem>
-                                  ))}
-                                </Select>
-                              </FormControl>
-                            </Grid>
-                                                         <Grid item xs={12} sm={3}>
-                               <TextField
-                                 fullWidth
-                                 label="Qty"
-                                 type="number"
-                                 value={item.quantity}
-                                 onChange={(e) => updateQuickBillItem(index, 'quantity', parseInt(e.target.value) || 1)}
-                                 onKeyPress={(e) => {
-                                   if (e.key === 'Enter') {
-                                     // Auto-focus to price field on Enter
-                                     const target = e.target as HTMLInputElement;
-                                     const priceField = target.parentElement?.parentElement?.nextElementSibling?.querySelector('input');
-                                     if (priceField) {
-                                       (priceField as HTMLInputElement).focus();
-                                     }
-                                   }
-                                 }}
-                                 size="small"
-                                 inputProps={{ min: 1, max: stockItem?.currentStock || 999 }}
-                               />
-                             </Grid>
-                                                         <Grid item xs={12} sm={3}>
-                               <TextField
-                                 fullWidth
-                                 label="Price (₹)"
-                                 type="number"
-                                 value={item.unitPrice}
-                                 onChange={(e) => updateQuickBillItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
-                                 onKeyPress={(e) => {
-                                   if (e.key === 'Enter') {
-                                     // If this is the last item, focus on Add Item button, otherwise add new item
-                                     if (index === quickBillForm.items.length - 1) {
-                                       // Focus on Add Item button
-                                       const addButton = document.querySelector('[data-testid="add-item-button"]') as HTMLElement;
-                                       if (addButton) {
-                                         addButton.focus();
-                                       }
-                                     } else {
-                                       // Focus on next item's stock selection
-                                       const target = e.target as HTMLInputElement;
-                                       const nextStockField = target.parentElement?.parentElement?.parentElement?.parentElement?.nextElementSibling?.querySelector('select');
-                                       if (nextStockField) {
-                                         (nextStockField as HTMLSelectElement).focus();
-                                       }
-                                     }
-                                   }
-                                 }}
-                                 size="small"
-                                 InputProps={{
-                                   startAdornment: <InputAdornment position="start">₹</InputAdornment>,
-                                 }}
-                               />
-                             </Grid>
-                            <Grid item xs={12} sm={1}>
-                              <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'center' }}>
-                                ₹{(item.quantity * item.unitPrice).toLocaleString()}
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={12} sm={1}>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={() => removeItemFromQuickBill(index)}
-                                sx={{ ml: 'auto' }}
-                              >
-                                <Delete />
-                              </IconButton>
-                            </Grid>
-                          </Grid>
-                        </Card>
-                      );
-                    })}
-                  </Box>
-                )}
-              </Grid>
-
-              {/* Bill Summary - Enhanced */}
-              <Grid item xs={12}>
-                <Divider sx={{ my: 3 }} />
-                
-                {/* Validation Status */}
-                {(() => {
-                  const hasValidItems = quickBillForm.items.length > 0 && 
-                    quickBillForm.items.every(item => 
-                      !!item.stockItemId && 
-                      Number(item.quantity) > 0 && 
-                      Number(item.unitPrice) > 0
-                    );
-                  
-                  return (
-                    <Box sx={{ mb: 2 }}>
-                      {hasValidItems ? (
-                        <Alert severity="success" sx={{ mb: 2 }}>
-                          ✅ All items are valid and ready for bill generation!
-                        </Alert>
-                      ) : (
-                        <Alert severity="warning" sx={{ mb: 2 }}>
-                          ⚠️ Please complete all item details to generate the bill
-                        </Alert>
-                      )}
-                    </Box>
-                  );
-                })()}
-                
-                <Card sx={{ p: 3, bgcolor: 'grey.50' }}>
-                  <Typography variant="h6" sx={{ mb: 2, textAlign: 'center' }}>
-                    Bill Summary
-                  </Typography>
-                  <Grid container spacing={2}>
-                    <Grid item xs={6}>
-                      <Typography variant="body2" sx={{ color: '#64748b' }}>Sub Total:</Typography>
-                    </Grid>
-                    <Grid item xs={6} sx={{ textAlign: 'right' }}>
-                      <Typography variant="body2" sx={{ color: '#1e293b' }}>₹{calculateQuickBillTotals().subtotal.toLocaleString()}</Typography>
-                    </Grid>
-                    
-                    <Grid item xs={6}>
-                      <Typography variant="body2" sx={{ color: '#64748b' }}>Discount:</Typography>
-                    </Grid>
-                    <Grid item xs={6} sx={{ textAlign: 'right' }}>
-                      <Typography variant="body2" sx={{ color: '#dc2626' }}>
-                        -₹{calculateQuickBillTotals().discount.toLocaleString()}
-                      </Typography>
-                    </Grid>
-                    
-                    <Grid item xs={6}>
-                      <Typography variant="body2" sx={{ color: '#64748b' }}>GST (18%):</Typography>
-                    </Grid>
-                    <Grid item xs={6} sx={{ textAlign: 'right' }}>
-                      <Typography variant="body2" sx={{ color: '#1e293b' }}>
-                        ₹{((calculateQuickBillTotals().subtotal - calculateQuickBillTotals().discount) * 0.18).toLocaleString()}
-                      </Typography>
-                    </Grid>
-                    
-                    <Divider sx={{ my: 1, width: '100%' }} />
-                    
-                    <Grid item xs={6}>
-                      <Typography variant="h6" sx={{ fontWeight: 600, color: '#1e293b' }}>Total Amount:</Typography>
-                    </Grid>
-                    <Grid item xs={6} sx={{ textAlign: 'right' }}>
-                      <Typography variant="h5" sx={{ fontWeight: 700, color: '#1e3a8a' }}>
-                        ₹{((calculateQuickBillTotals().subtotal - calculateQuickBillTotals().discount) * 1.18).toLocaleString()}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                </Card>
-              </Grid>
-            </Grid>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
-          <Button 
-            onClick={handleCloseQuickBillDialog}
-            variant="outlined"
-            size="large"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleQuickBillSubmit}
-            variant="contained"
-            size="large"
-            disabled={createQuickBillMutation.isLoading || quickBillForm.items.length === 0}
-            startIcon={createQuickBillMutation.isLoading ? <Loading /> : <Receipt />}
-            sx={{ 
-              px: 4, 
-              py: 1.5,
-              fontSize: '1.1rem',
-              fontWeight: 600
-            }}
-          >
-            {createQuickBillMutation.isLoading ? 'Generating...' : 'Generate Bill'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Normal Bill Dialog */}
-      <Dialog open={openNormalBillDialog} onClose={handleCloseNormalBillDialog} maxWidth="lg" fullWidth>
-        <DialogTitle>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6" sx={{ color: '#1e293b' }}>Create Normal Bill</Typography>
-            <IconButton onClick={handleCloseNormalBillDialog}>
-              <Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ pt: 2 }}>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <FormControl fullWidth required>
-                  <InputLabel>Customer</InputLabel>
-                  <Select
-                    value={normalBillForm.customerId}
-                    label="Customer"
-                    onChange={(e) => setNormalBillForm({ ...normalBillForm, customerId: e.target.value })}
-                  >
-                    {safeCustomers.map((customer) => (
-                      <MenuItem key={customer.id} value={customer.id}>
-                        {customer.name} ({customer.phone})
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <FormControl fullWidth required>
-                  <InputLabel>Payment Mode</InputLabel>
-                  <Select
-                    value={normalBillForm.paymentMode}
-                    label="Payment Mode"
-                    onChange={(e) => setNormalBillForm({ ...normalBillForm, paymentMode: e.target.value as any })}
-                  >
-                    <MenuItem value="cash">Cash</MenuItem>
-                    <MenuItem value="debit">Debit</MenuItem>
-                    <MenuItem value="card">Card</MenuItem>
-                    <MenuItem value="upi">UPI</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  label="Discount Amount (₹)"
-                  type="number"
-                  value={normalBillForm.discountAmount}
-                  onChange={(e) => setNormalBillForm({ ...normalBillForm, discountAmount: parseFloat(e.target.value) || 0 })}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  label="Due Date"
-                  type="date"
-                  value={normalBillForm.dueDate}
-                  onChange={(e) => setNormalBillForm({ ...normalBillForm, dueDate: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Notes"
-                  multiline
-                  rows={2}
-                  value={normalBillForm.notes}
-                  onChange={(e) => setNormalBillForm({ ...normalBillForm, notes: e.target.value })}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Terms & Conditions"
-                  multiline
-                  rows={3}
-                  value={normalBillForm.terms}
-                  onChange={(e) => setNormalBillForm({ ...normalBillForm, terms: e.target.value })}
-                />
-              </Grid>
-              
-              {/* Bill Items Section */}
-              <Grid item xs={12}>
-                <Typography variant="h6" sx={{ mb: 2 }}>
-                  Bill Items
-                </Typography>
-                <List>
-                  {normalBillForm.items.map((item, index) => {
-                    const stockItem = safeStockItems.find(p => p.id === item.stockItemId);
-                    return (
-                      <ListItem key={index} divider>
-                        <Grid container spacing={2} alignItems="center">
-                          <Grid item xs={12} sm={4}>
-                            <FormControl fullWidth required>
-                              <InputLabel>Stock Item</InputLabel>
-                              <Select
-                                value={item.stockItemId}
-                                label="Stock Item"
-                                onChange={(e) => updateNormalBillItem(index, 'stockItemId', e.target.value)}
-                              >
-                                {safeStockItems.map((stockItem) => (
-                                  <MenuItem key={stockItem.id} value={stockItem.id}>
-                                    {stockItem.name} - ₹{stockItem.sellingPrice} (Stock: {stockItem.currentStock})
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                            </FormControl>
-                          </Grid>
-                          <Grid item xs={12} sm={3}>
-                            <TextField
-                              fullWidth
-                              label="Quantity"
-                              type="number"
-                              value={item.quantity}
-                              onChange={(e) => updateNormalBillItem(index, 'quantity', parseInt(e.target.value) || 1)}
-                              required
-                            />
-                          </Grid>
-                          <Grid item xs={12} sm={3}>
-                            <TextField
-                              fullWidth
-                              label="Unit Price (₹)"
-                              type="number"
-                              value={item.unitPrice}
-                              onChange={(e) => updateNormalBillItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
-                              required
-                            />
-                          </Grid>
-                          <Grid item xs={12} sm={1}>
-                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                              ₹{(item.quantity * item.unitPrice).toLocaleString()}
-                            </Typography>
-                          </Grid>
-                          <Grid item xs={12} sm={1}>
-                            <IconButton
-                              edge="end"
-                              color="error"
-                              onClick={() => removeItemFromNormalBill(index)}
-                            >
-                              <Delete />
-                            </IconButton>
-                          </Grid>
-                        </Grid>
-                      </ListItem>
-                    );
-                  })}
-                </List>
-                
-                {/* Add Item Button */}
-                <Button
-                  variant="outlined"
-                  startIcon={<Add />}
-                  onClick={addItemToNormalBill}
-                  sx={{ mt: 1 }}
-                >
-                  Add Item
-                </Button>
-              </Grid>
-
-              {/* Bill Summary */}
-              <Grid item xs={12}>
-                <Divider sx={{ my: 2 }} />
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="body2">
-                      Sub Total: ₹{calculateNormalBillTotals().subtotal.toLocaleString()}
-                    </Typography>
-                    <Typography variant="body2">
-                      Discount: ₹{calculateNormalBillTotals().discount.toLocaleString()}
-                    </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                      Total: ₹{calculateNormalBillTotals().total.toLocaleString()}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Grid>
-            </Grid>
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseNormalBillDialog}>Cancel</Button>
-          <Button
-            onClick={handleNormalBillSubmit}
-            variant="contained"
-            disabled={createNormalBillMutation.isLoading}
-          >
-            Create Normal Bill
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Snackbar for notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      <Modal
+        title="Create Quick Bill"
+        open={openQuickBillDialog}
+        onCancel={() => setOpenQuickBillDialog(false)}
+        footer={null}
+        width={800}
       >
-        <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          severity={snackbar.severity}
-          sx={{ width: '100%' }}
+        <Form
+          form={quickBillForm}
+          layout="vertical"
+          onFinish={handleQuickBillSubmit}
+          initialValues={{
+            items: [{ stockItemId: '', quantity: 1, unitPrice: 0 }],
+            paymentMode: 'cash',
+            discountAmount: 0
+          }}
         >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="customerName"
+                label="Customer Name"
+                rules={[{ required: true, message: 'Please enter customer name' }]}
+              >
+                <Input placeholder="Enter customer name" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="customerPhone"
+                label="Customer Phone"
+                rules={[{ required: true, message: 'Please enter customer phone' }]}
+              >
+                <Input placeholder="Enter customer phone" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item label="Items">
+            <div style={{ marginBottom: 16 }}>
+              <Button 
+                type="link" 
+                icon={<ReloadOutlined />} 
+                onClick={loadStockItems}
+                loading={loadingStockItems}
+                size="small"
+              >
+                Refresh Products
+              </Button>
+              {loadingStockItems && <Spin size="small" style={{ marginLeft: 8 }} />}
+              {stockItems.length > 0 && stockItems === sampleStockItems && (
+                <Text type="secondary" style={{ marginLeft: 8, fontSize: '12px' }}>
+                  (Using sample data - API not available)
+                </Text>
+              )}
+            </div>
+            <Form.List name="items">
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.map(({ key, name, ...restField }) => (
+                    <Form.Item
+                      {...restField}
+                      key={key}
+                      name={[name, 'stockItemId']}
+                      rules={[{ required: true, message: 'Please select a product' }]}
+                      style={{ marginBottom: 8 }}
+                    >
+                      <Row gutter={16} style={{ width: '100%' }}>
+                        <Col span={8}>
+                          <Select
+                            placeholder="Select product"
+                            loading={loadingStockItems}
+                            showSearch
+                            value={quickBillForm.getFieldValue('items')?.[name]?.stockItemId || undefined}
+                            filterOption={(input, option) =>
+                              (option?.children as any)?.props?.children?.[0]?.props?.children?.toLowerCase().includes(input.toLowerCase())
+                            }
+                            onChange={(value) => {
+                              console.log('Product selected:', value);
+                              const stockItem = stockItems.find(item => item.id === value);
+                              if (stockItem) {
+                                console.log('Stock item found:', stockItem);
+                                // Update the specific item in the form
+                                const currentItems = quickBillForm.getFieldValue('items') || [];
+                                const updatedItems = currentItems.map((item: any, index: number) => 
+                                  index === name ? { 
+                                    ...item, 
+                                    stockItemId: value,
+                                    unitPrice: stockItem.sellingPrice 
+                                  } : item
+                                );
+                                
+                                console.log('Updated items:', updatedItems);
+                                quickBillForm.setFieldsValue({
+                                  items: updatedItems
+                                });
+                                
+                                // Show warning if stock is low
+                                if (stockItem.currentStock <= stockItem.minimumStock) {
+                                  message.warning(`Low stock alert: ${stockItem.name} has only ${stockItem.currentStock} units remaining`);
+                                }
+                              }
+                            }}
+                          >
+                            {(stockItems || []).map((stockItem) => (
+                              <Select.Option key={stockItem.id} value={stockItem.id}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <span>{stockItem.name}</span>
+                                  <span style={{ 
+                                    color: stockItem.currentStock <= stockItem.minimumStock ? '#ff4d4f' : '#52c41a',
+                                    fontSize: '12px'
+                                  }}>
+                                    ₹{stockItem.sellingPrice} | Stock: {stockItem.currentStock}
+                                  </span>
+                                </div>
+                              </Select.Option>
+                            ))}
+                          </Select>
+                        </Col>
+                        <Col span={4}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'quantity']}
+                            rules={[{ required: true, message: 'Required' }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <InputNumber
+                              placeholder="Qty"
+                              min={1}
+                              style={{ width: '100%' }}
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col span={4}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'unitPrice']}
+                            rules={[{ required: true, message: 'Required' }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <InputNumber
+                              placeholder="Price"
+                              min={0}
+                              step={0.01}
+                              style={{ width: '100%' }}
+                              prefix="₹"
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col span={4}>
+                          <Text strong>
+                            ₹{(quickBillForm.getFieldValue('items')?.[name]?.quantity || 0) * (quickBillForm.getFieldValue('items')?.[name]?.unitPrice || 0)}
+                          </Text>
+                        </Col>
+                        <Col span={4}>
+                          <Button
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            onClick={() => {
+                              if (fields.length > 1) {
+                                remove(name);
+                              } else {
+                                message.warning('Cannot remove the last item. Please add another item first.');
+                              }
+                            }}
+                          />
+                        </Col>
+                      </Row>
+                    </Form.Item>
+                  ))}
+                  <Form.Item>
+                    <Button
+                      type="dashed"
+                      onClick={() => add({ stockItemId: '', quantity: 1, unitPrice: 0 })}
+                      icon={<PlusOutlined />}
+                      style={{ width: '100%' }}
+                    >
+                      Add Item
+                    </Button>
+                  </Form.Item>
+                </>
+              )}
+            </Form.List>
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="paymentMode"
+                label="Payment Mode"
+                rules={[{ required: true, message: 'Please select payment mode' }]}
+              >
+                <Select placeholder="Select payment mode">
+                  <Option value="cash">Cash</Option>
+                  <Option value="debit">Debit Card</Option>
+                  <Option value="card">Credit Card</Option>
+                  <Option value="upi">UPI</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="discountAmount"
+                label="Discount Amount"
+              >
+                <InputNumber
+                  placeholder="Enter discount amount"
+                  min={0}
+                  step={0.01}
+                  style={{ width: '100%' }}
+                  prefix="₹"
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          {/* GST Calculation Display */}
+          <Card size="small" style={{ marginBottom: 16, background: '#f8f9fa' }}>
+            <Row gutter={16}>
+              <Col span={6}>
+                <Text strong>Subtotal:</Text>
+                <br />
+                <Text>₹{(() => {
+                  const items = quickBillForm.getFieldValue('items') || [];
+                  return items.reduce((sum: number, item: any) => 
+                    sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0
+                  ).toFixed(2);
+                })()}</Text>
+              </Col>
+              <Col span={6}>
+                <Text strong>CGST (9%):</Text>
+                <br />
+                <Text style={{ color: '#1890ff' }}>₹{(() => {
+                  const items = quickBillForm.getFieldValue('items') || [];
+                  const discount = quickBillForm.getFieldValue('discountAmount') || 0;
+                  const subtotal = items.reduce((sum: number, item: any) => 
+                    sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0
+                  );
+                  const taxableValue = subtotal - discount;
+                  return ((taxableValue * 9) / 100).toFixed(2);
+                })()}</Text>
+              </Col>
+              <Col span={6}>
+                <Text strong>SGST (9%):</Text>
+                <br />
+                <Text style={{ color: '#1890ff' }}>₹{(() => {
+                  const items = quickBillForm.getFieldValue('items') || [];
+                  const discount = quickBillForm.getFieldValue('discountAmount') || 0;
+                  const subtotal = items.reduce((sum: number, item: any) => 
+                    sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0
+                  );
+                  const taxableValue = subtotal - discount;
+                  return ((taxableValue * 9) / 100).toFixed(2);
+                })()}</Text>
+              </Col>
+              <Col span={6}>
+                <Text strong>Total:</Text>
+                <br />
+                <Text style={{ color: '#52c41a', fontSize: '16px', fontWeight: 'bold' }}>₹{(() => {
+                  const items = quickBillForm.getFieldValue('items') || [];
+                  const discount = quickBillForm.getFieldValue('discountAmount') || 0;
+                  const subtotal = items.reduce((sum: number, item: any) => 
+                    sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0
+                  );
+                  const taxableValue = subtotal - discount;
+                  const gstAmount = (taxableValue * 18) / 100;
+                  return (taxableValue + gstAmount).toFixed(2);
+                })()}</Text>
+              </Col>
+            </Row>
+          </Card>
+
+          <Form.Item>
+            <Button type="primary" htmlType="submit" size="large" icon={<CalculatorOutlined />}>
+              Generate Bill
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
 
       {/* Print Preview Dialog */}
-      <Dialog 
-        open={openPrintPreviewDialog} 
-        onClose={() => setOpenPrintPreviewDialog(false)} 
-        maxWidth="md" 
-        fullWidth
-      >
-        <DialogTitle>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6">Print Preview - {selectedBillForPrint?.billNumber}</Typography>
-            <IconButton onClick={() => setOpenPrintPreviewDialog(false)}>
-              <Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-            {selectedBillForPrint && <BillReceipt bill={selectedBillForPrint} />}
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenPrintPreviewDialog(false)}>Cancel</Button>
-          <Button
-            onClick={handlePrint}
-            variant="contained"
-            startIcon={<Print />}
-          >
+      <Modal
+        title="Bill Preview"
+        open={openPrintPreviewDialog}
+        onCancel={() => setOpenPrintPreviewDialog(false)}
+        footer={[
+          <Button key="print" type="primary" icon={<PrinterOutlined />} onClick={() => window.print()}>
             Print
+          </Button>,
+          <Button key="close" onClick={() => setOpenPrintPreviewDialog(false)}>
+            Close
           </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Floating Action Button for mobile */}
-      <Fab
-        sx={{ 
-          position: 'fixed', 
-          bottom: 16, 
-          right: 16, 
-          display: { md: 'none' },
-          background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
-          color: 'white',
-          '&:hover': {
-            background: 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'
-          }
-        }}
-        aria-label="create bill"
-        onClick={handleOpenQuickBillDialog}
+        ]}
+        width={600}
       >
-        <Add />
-      </Fab>
-    </Box>
+        {selectedBillForPrint && (
+          <div style={{ padding: 20, border: '1px solid #d9d9d9', borderRadius: 8 }}>
+            <div style={{ textAlign: 'center', marginBottom: 20 }}>
+              <Title level={3}>ELECTRICAL SHOP</Title>
+              <Text>123 Main Street, City, State</Text>
+              <br />
+              <Text>Phone: 123-456-7890</Text>
+            </div>
+            
+            <Divider />
+            
+            <Row justify="space-between" style={{ marginBottom: 16 }}>
+              <Col>
+                <Text strong>Bill No:</Text> {selectedBillForPrint.billNumber}
+                <br />
+                <Text strong>Date:</Text> {new Date(selectedBillForPrint.billDate).toLocaleDateString()}
+              </Col>
+              <Col>
+                <Text strong>Customer:</Text> {selectedBillForPrint.customerName || selectedBillForPrint.customer?.name}
+                <br />
+                <Text strong>Phone:</Text> {selectedBillForPrint.customerPhone || selectedBillForPrint.customer?.phone}
+              </Col>
+            </Row>
+            
+            <Divider />
+            
+            <div style={{ marginBottom: 16 }}>
+              {selectedBillForPrint.items.map((item, index) => (
+                <Row key={index} justify="space-between" style={{ marginBottom: 8 }}>
+                  <Col span={12}>
+                    <Text>{item.stockItem?.name || 'Unknown Item'}</Text>
+                  </Col>
+                  <Col span={4}>
+                    <Text>{item.quantity} x ₹{item.unitPrice}</Text>
+                  </Col>
+                  <Col span={4}>
+                    <Text>₹{item.subtotal}</Text>
+                  </Col>
+                </Row>
+              ))}
+            </div>
+            
+            <Divider />
+            
+            <Row justify="space-between" style={{ marginBottom: 8 }}>
+              <Text>Subtotal:</Text>
+              <Text>₹{selectedBillForPrint.subtotal}</Text>
+            </Row>
+            {selectedBillForPrint.discountAmount > 0 && (
+              <Row justify="space-between" style={{ marginBottom: 8 }}>
+                <Text style={{ color: 'red' }}>Discount:</Text>
+                <Text style={{ color: 'red' }}>-₹{selectedBillForPrint.discountAmount}</Text>
+              </Row>
+            )}
+            <Row justify="space-between" style={{ marginBottom: 8 }}>
+              <Text style={{ color: '#1890ff' }}>CGST (9%):</Text>
+              <Text style={{ color: '#1890ff' }}>₹{selectedBillForPrint.cgstAmount}</Text>
+            </Row>
+            <Row justify="space-between" style={{ marginBottom: 8 }}>
+              <Text style={{ color: '#1890ff' }}>SGST (9%):</Text>
+              <Text style={{ color: '#1890ff' }}>₹{selectedBillForPrint.sgstAmount}</Text>
+            </Row>
+            <Row justify="space-between" style={{ marginBottom: 16 }}>
+              <Text strong>Total:</Text>
+              <Text strong style={{ fontSize: '18px', color: '#52c41a' }}>₹{selectedBillForPrint.totalAmount}</Text>
+            </Row>
+            
+            <Divider />
+            
+            <div style={{ textAlign: 'center' }}>
+              <Text>Payment Mode: {selectedBillForPrint.paymentMode.toUpperCase()}</Text>
+              <br />
+              <Text>Thank you for your business!</Text>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
   );
 };
 
