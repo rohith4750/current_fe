@@ -41,11 +41,26 @@ export const routeConfig: RouteConfig[] = [
     component: Dashboard,
   },
   {
+    path: "/bills",
+    label: "Bills",
+    icon: FileTextOutlined,
+    permission: "read_bill",
+    component: Bills,
+  },
+  {
     path: "/customers",
     label: "Customers",
     icon: UserOutlined,
     permission: "read_customer",
     component: Customers,
+  },
+  {
+    path: "/categories",
+    label: "Categories",
+    icon: FolderOutlined,
+    permission: "read_product",
+    requiredRole: "admin",
+    component: Categories,
   },
   {
     path: "/products",
@@ -54,13 +69,7 @@ export const routeConfig: RouteConfig[] = [
     permission: "read_product",
     component: Products,
   },
-  {
-    path: "/bills",
-    label: "Bills",
-    icon: FileTextOutlined,
-    permission: "read_bill",
-    component: Bills,
-  },
+
   {
     path: "/stock",
     label: "Stock",
@@ -90,14 +99,7 @@ export const routeConfig: RouteConfig[] = [
     requiredRole: "admin",
     component: Users,
   },
-  {
-    path: "/categories",
-    label: "Categories",
-    icon: FolderOutlined,
-    permission: "read_product",
-    requiredRole: "admin",
-    component: Categories,
-  },
+
   {
     path: "/reports",
     label: "Reports",
