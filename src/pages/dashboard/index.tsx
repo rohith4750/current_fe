@@ -36,7 +36,7 @@ import {
 } from '@ant-design/icons';
 import { useQuery } from 'react-query';
 import { dashboardService } from '../../services';
-import { DashboardData, DashboardSummary } from '../../types';
+import { DashboardData, DashboardSummary, DashboardSummaryEnhanced } from '../../types';
 import Loading from '../../components/common/loading';
 
 const { Title, Text } = Typography;
@@ -100,7 +100,7 @@ const Dashboard: React.FC = () => {
   }
 
   const data = dashboardData as DashboardData;
-  const summaryData = summary as DashboardSummary;
+  const summaryData = summary as DashboardSummaryEnhanced;
 
   return (
     <div style={{ 

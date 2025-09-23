@@ -137,7 +137,7 @@ function notificationReducer(state: NotificationState, action: NotificationActio
         ...state,
         notifications: state.notifications.map(notification =>
           notification.id === action.payload
-            ? { ...notification, status: 'READ' }
+            ? { ...notification, status: 'read' }
             : notification
         ),
         unreadCount: Math.max(0, state.unreadCount - 1)
@@ -148,7 +148,7 @@ function notificationReducer(state: NotificationState, action: NotificationActio
         ...state,
         notifications: state.notifications.map(notification => ({
           ...notification,
-          status: 'READ'
+          status: 'read'
         })),
         unreadCount: 0
       };
@@ -193,7 +193,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         payload: {
           notifications: response.notifications,
           pagination: response.pagination,
-          unreadCount: response.unreadCount
+          unreadCount: response.notifications.filter(n => n.status === 'unread').length
         }
       });
     } catch (error) {
@@ -207,10 +207,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
             id: 'mock-1',
             title: 'System Alert',
             message: 'This is a mock notification for testing purposes',
-            type: 'SYSTEM_ALERT' as const,
-            status: 'PENDING' as const,
-            channel: 'EMAIL' as const,
-            priority: 'MEDIUM' as const,
+            type: 'info' as const,
+            status: 'unread' as const,
+            priority: 'medium' as const,
+            userId: 'mock-user-id',
+            isRead: false,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
           }
@@ -239,7 +240,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       dispatch({
         type: 'SET_ALERT_RULES',
         payload: {
-          rules: response.rules,
+          rules: response.alertRules,
           pagination: response.pagination
         }
       });
@@ -254,36 +255,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
             id: 'mock-rule-1',
             name: 'Stock Low Alert',
             description: 'Mock alert rule for testing',
-            type: 'STOCK_LOW' as const,
-            status: 'ACTIVE' as const,
-            stockThreshold: 10,
-            priceThreshold: undefined,
-            movementThreshold: undefined,
-            expiryDaysWarning: undefined,
-            categoryId: undefined,
-            sendEmail: true,
-            sendSMS: false,
-            sendPush: false,
-            showDashboard: true,
-            frequency: 'IMMEDIATE' as const,
-            preferredTime: undefined,
-            createdBy: {
-              id: 'mock-user-id',
-              firstName: 'Mock',
-              lastName: 'User',
-              email: 'mock@example.com',
-              phone: '1234567890',
-              role: 'admin' as const,
-              isActive: true,
-              baseSalary: 0,
-              currentSalary: 0,
-              joiningDate: new Date().toISOString(),
-              address: 'Mock Address',
-              emergencyContact: 'Mock Contact',
-              fullName: 'Mock User',
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
-            },
+            type: 'stock_low' as const,
+            status: 'active' as const,
+            conditions: [],
+            actions: [],
+            isActive: true,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
           }
@@ -317,9 +293,8 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         const mockStats: NotificationStats = {
           total: 1,
           unread: 1,
-          read: 0,
-          pending: 1,
-          failed: 0
+          byType: { info: 1, warning: 0, error: 0, success: 0 },
+          byPriority: { low: 0, medium: 1, high: 0, urgent: 0 }
         };
         dispatch({ type: 'SET_STATS', payload: mockStats });
       }

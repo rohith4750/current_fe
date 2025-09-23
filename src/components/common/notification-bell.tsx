@@ -62,7 +62,7 @@ const NotificationBell: React.FC = () => {
         style={{
           padding: '12px 16px',
           borderBottom: '1px solid #f0f0f0',
-          backgroundColor: notification.status === 'READ' ? '#fafafa' : '#fff',
+          backgroundColor: notification.status === 'read' ? '#fafafa' : '#fff',
           cursor: 'pointer'
         }}
         actions={[
@@ -75,7 +75,7 @@ const NotificationBell: React.FC = () => {
                 e.stopPropagation();
                 handleMarkAsRead(notification.id);
               }}
-              disabled={notification.status === 'READ'}
+              disabled={notification.status === 'read'}
             />
           </Tooltip>,
           <Tooltip title="Delete">
@@ -106,7 +106,7 @@ const NotificationBell: React.FC = () => {
               <Tag color={getPriorityColor(notification.priority)}>
                 {notification.priority}
               </Tag>
-              {notification.status === 'READ' && (
+              {notification.status === 'read' && (
                 <Tag color="default">Read</Tag>
               )}
             </Space>

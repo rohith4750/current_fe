@@ -76,6 +76,7 @@ interface GstCalculationItem {
   quantity: number;
   unitPrice: number;
   gstRate: number;
+  gstConfigId?: string;
   hsnCode: string;
   sacCode: string;
   isReverseCharge: boolean;
@@ -146,19 +147,21 @@ const GSTCalculator: React.FC = () => {
         {
           id: '1',
           name: 'Standard Goods',
+          description: 'Standard GST configuration for goods',
           category: 'goods',
           gstType: 'cgst_sgst',
-          gstSlab: '18',
+
           cgstRate: 9,
           sgstRate: 9,
           igstRate: 18,
           cessRate: 0,
           hsnCode: '8516.40.00',
           sacCode: undefined,
-          isReverseCharge: false,
-          requiresEwayBill: true,
-          requiresEInvoice: true,
+          effectiveFrom: new Date().toISOString(),
+          isDefault: false,
           isActive: true,
+          usageCount: 0,
+          isRecommended: false,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         }
@@ -169,7 +172,7 @@ const GSTCalculator: React.FC = () => {
   const loadStateCodes = async () => {
     try {
       const response = await gstService.getStateCodes();
-      setStateCodes(response.stateCodes || []);
+      setStateCodes(response || []);
     } catch (error) {
       console.error('Failed to load state codes:', error);
       // Load mock state codes for development
@@ -203,6 +206,7 @@ const GSTCalculator: React.FC = () => {
       quantity: 1,
       unitPrice: 0,
       gstRate: 18,
+      gstConfigId: enhancedGstConfigs[0]?.id || '',
       hsnCode: '',
       sacCode: '',
       isReverseCharge: false,
@@ -270,14 +274,13 @@ const GSTCalculator: React.FC = () => {
       // Prepare calculation request
       const calculationRequest: GstCalculationRequest = {
         items: items.map(item => ({
-          stockItemId: item.stockItemId,
-          quantity: item.quantity,
-          rate: item.unitPrice
+          amount: item.quantity * item.unitPrice,
+          gstConfigId: item.gstConfigId || '',
+          discountPercentage: 0
         })),
+        isInterState: values.customerState !== values.businessState,
         customerState: values.customerState,
-        businessState: values.businessState,
-        supplyType: values.supplyType || 'b2b',
-        isReverseCharge: values.isReverseCharge || false
+        businessState: values.businessState
       };
 
       // Try backend calculation first
@@ -285,21 +288,17 @@ const GSTCalculator: React.FC = () => {
         const response = await gstService.calculateGst(calculationRequest);
         const calculation = response.calculation;
         
-        const result: GstCalculationResult = {
-          subtotal: calculation.taxableAmount,
-          totalTaxableAmount: calculation.taxableAmount,
-          totalCgstAmount: calculation.cgstAmount,
-          totalSgstAmount: calculation.sgstAmount,
-          totalIgstAmount: calculation.igstAmount,
-          totalCessAmount: calculation.cessAmount,
-          grandTotal: calculation.totalAmount,
-          isInterState: calculation.isInterState,
-          businessState: values.businessState,
-          customerState: values.customerState,
-          placeOfSupply: calculation.placeOfSupply,
-          supplyType: calculation.supplyType,
-          reverseCharge: calculation.reverseCharge
-        };
+        const result = {
+          taxableValue: (calculation as any).taxableValue || (calculation as any).taxableAmount || 0,
+          discountAmount: calculation.discountAmount || 0,
+          cgstAmount: calculation.cgstAmount || 0,
+          sgstAmount: calculation.sgstAmount || 0,
+          igstAmount: calculation.igstAmount || 0,
+          cessAmount: calculation.cessAmount || 0,
+          totalGstAmount: (calculation.cgstAmount || 0) + (calculation.sgstAmount || 0) + (calculation.igstAmount || 0),
+          totalAmount: calculation.totalAmount || 0,
+          gstConfig: enhancedGstConfigs.find(config => config.id === (items[0]?.gstConfigId || '')) || enhancedGstConfigs[0]
+        } as any;
 
         setCalculationResult(result);
         message.success('GST calculation completed successfully');
@@ -400,7 +399,7 @@ const GSTCalculator: React.FC = () => {
       };
 
       const response = await gstService.generateEInvoice(eInvoiceRequest);
-      setEInvoiceData(response.eInvoice);
+      setEInvoiceData(response);
       message.success('E-Invoice generated successfully');
     } catch (error) {
       console.error('Failed to generate E-Invoice:', error);
@@ -686,7 +685,7 @@ const GSTCalculator: React.FC = () => {
                 <Table
                   columns={itemColumns}
                   dataSource={items}
-                  rowKey="id"
+                  rowKey={(record) => record.id || `calc-item-${Date.now()}`}
                   pagination={false}
                   size="small"
                   style={{ marginBottom: 24 }}
@@ -885,7 +884,7 @@ const GSTCalculator: React.FC = () => {
               <Table
                 columns={complianceColumns}
                 dataSource={complianceRecords}
-                rowKey="id"
+                rowKey={(record) => record.id || `compliance-${Date.now()}`}
                 loading={complianceLoading}
                 pagination={{ pageSize: 10 }}
               />

@@ -92,17 +92,8 @@ const AlertRulesManager: React.FC = () => {
       name: rule.name,
       description: rule.description,
       type: rule.type,
-      stockThreshold: rule.stockThreshold,
-      priceThreshold: rule.priceThreshold,
-      movementThreshold: rule.movementThreshold,
-      expiryDaysWarning: rule.expiryDaysWarning,
-      categoryId: rule.categoryId,
-      sendEmail: rule.sendEmail,
-      sendSMS: rule.sendSMS,
-      sendPush: rule.sendPush,
-      showDashboard: rule.showDashboard,
-      frequency: rule.frequency,
-      preferredTime: rule.preferredTime
+      status: rule.status,
+      isActive: rule.isActive
     });
     setModalVisible(true);
   };
@@ -200,18 +191,11 @@ const AlertRulesManager: React.FC = () => {
       width: 150,
       render: (_: any, record: AlertRule) => (
         <div style={{ fontSize: '12px' }}>
-          {record.stockThreshold && (
-            <div>Stock: {record.stockThreshold}</div>
-          )}
-          {record.priceThreshold && (
-            <div>Price: ₹{record.priceThreshold}</div>
-          )}
-          {record.movementThreshold && (
-            <div>Movement: {record.movementThreshold}</div>
-          )}
-          {record.expiryDaysWarning && (
-            <div>Expiry: {record.expiryDaysWarning} days</div>
-          )}
+          {record.conditions.map((condition, index) => (
+            <div key={index}>
+              {condition.field}: {condition.operator} {condition.value}
+            </div>
+          ))}
         </div>
       )
     },
@@ -221,10 +205,11 @@ const AlertRulesManager: React.FC = () => {
       width: 120,
       render: (_: any, record: AlertRule) => (
         <div>
-          {record.sendEmail && <Tag color="blue">Email</Tag>}
-          {record.sendSMS && <Tag color="green">SMS</Tag>}
-          {record.sendPush && <Tag color="purple">Push</Tag>}
-          {record.showDashboard && <Tag color="orange">Dashboard</Tag>}
+          {record.actions.map((action, index) => (
+            <Tag key={index} color={action.type === 'email' ? 'blue' : action.type === 'sms' ? 'green' : 'purple'}>
+              {action.type}
+            </Tag>
+          ))}
         </div>
       )
     },
@@ -491,7 +476,7 @@ const AlertRulesManager: React.FC = () => {
           <Card>
             <Statistic
               title="Active Rules"
-              value={state.alertRules.filter(r => r.status === 'ACTIVE').length}
+              value={state.alertRules.filter(r => r.status === 'active').length}
               prefix={<CheckOutlined />}
               valueStyle={{ color: '#10b981' }}
             />
@@ -501,7 +486,7 @@ const AlertRulesManager: React.FC = () => {
           <Card>
             <Statistic
               title="Inactive Rules"
-              value={state.alertRules.filter(r => r.status === 'INACTIVE').length}
+              value={state.alertRules.filter(r => r.status === 'inactive').length}
               prefix={<CloseOutlined />}
               valueStyle={{ color: '#6b7280' }}
             />
@@ -511,7 +496,7 @@ const AlertRulesManager: React.FC = () => {
           <Card>
             <Statistic
               title="Suspended Rules"
-              value={state.alertRules.filter(r => r.status === 'SUSPENDED').length}
+              value={state.alertRules.filter(r => r.status === 'paused').length}
               prefix={<CloseOutlined />}
               valueStyle={{ color: '#ef4444' }}
             />

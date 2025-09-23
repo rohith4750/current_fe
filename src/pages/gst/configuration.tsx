@@ -101,47 +101,8 @@ const GSTConfiguration: React.FC = () => {
       setEnhancedConfigs(response.configs || []);
     } catch (error) {
       console.error('Failed to load enhanced configs:', error);
-      // Load mock data for development
-      setEnhancedConfigs([
-        {
-          id: '1',
-          name: 'Standard Goods',
-          category: 'goods',
-          gstType: 'cgst_sgst',
-          gstSlab: '18',
-          cgstRate: 9,
-          sgstRate: 9,
-          igstRate: 18,
-          cessRate: 0,
-          hsnCode: '8516.40.00',
-          sacCode: undefined,
-          isReverseCharge: false,
-          requiresEwayBill: true,
-          requiresEInvoice: true,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: '2',
-          name: 'Premium Services',
-          category: 'services',
-          gstType: 'cgst_sgst',
-          gstSlab: '18',
-          cgstRate: 9,
-          sgstRate: 9,
-          igstRate: 18,
-          cessRate: 0,
-          hsnCode: undefined,
-          sacCode: '998314',
-          isReverseCharge: false,
-          requiresEwayBill: false,
-          requiresEInvoice: true,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      ]);
+      message.error('Failed to load GST configurations. Please check your connection and try again.');
+      setEnhancedConfigs([]);
     }
   };
 
@@ -151,42 +112,19 @@ const GSTConfiguration: React.FC = () => {
       setStateConfigs(response.configurations || []);
     } catch (error) {
       console.error('Failed to load state configs:', error);
-      // Load mock data for development
-      setStateConfigs([
-        {
-          id: '1',
-          state: 'Gujarat',
-          stateCode: '24',
-          cgstRate: 9,
-          sgstRate: 9,
-          igstRate: 18,
-          cessRate: 0,
-          businessState: 'Gujarat',
-          businessGstin: '24AAAAA0000A1Z5',
-          isActive: true,
-          description: 'Standard GST rates for Gujarat',
-          category: 'goods',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      ]);
+      message.error('Failed to load state configurations. Please check your connection and try again.');
+      setStateConfigs([]);
     }
   };
 
   const loadStateCodes = async () => {
     try {
       const response = await gstService.getStateCodes();
-      setStateCodes(response.stateCodes || []);
+      setStateCodes(response || []);
     } catch (error) {
       console.error('Failed to load state codes:', error);
-      // Load mock state codes for development
-      setStateCodes([
-        { code: '01', name: 'Jammu & Kashmir' },
-        { code: '24', name: 'Gujarat' },
-        { code: '27', name: 'Maharashtra' },
-        { code: '29', name: 'Karnataka' },
-        { code: '07', name: 'Delhi' }
-      ]);
+      message.error('Failed to load state codes. Please check your connection and try again.');
+      setStateCodes([]);
     }
   };
 
@@ -495,7 +433,7 @@ const GSTConfiguration: React.FC = () => {
               <Table
                 columns={enhancedConfigColumns}
                 dataSource={enhancedConfigs}
-                rowKey="id"
+                rowKey={(record) => record.id || `config-${Date.now()}`}
                 loading={loading}
                 pagination={{ pageSize: 10 }}
               />
@@ -533,7 +471,7 @@ const GSTConfiguration: React.FC = () => {
               <Table
                 columns={stateConfigColumns}
                 dataSource={stateConfigs}
-                rowKey="id"
+                rowKey={(record) => record.id || `state-config-${Date.now()}`}
                 loading={loading}
                 pagination={{ pageSize: 10 }}
               />
@@ -658,7 +596,7 @@ const GSTConfiguration: React.FC = () => {
           initialValues={{
             category: 'goods',
             gstType: 'cgst_sgst',
-            gstSlab: '18',
+  
             isReverseCharge: false,
             requiresEwayBill: false,
             requiresEInvoice: false,
@@ -824,24 +762,17 @@ const GSTConfiguration: React.FC = () => {
             <Descriptions.Item label="GST Type">
               <Tag color="purple">{selectedConfig.gstType.toUpperCase()}</Tag>
             </Descriptions.Item>
-            <Descriptions.Item label="GST Slab">{selectedConfig.gstSlab}%</Descriptions.Item>
+
             <Descriptions.Item label="CGST Rate">{selectedConfig.cgstRate}%</Descriptions.Item>
             <Descriptions.Item label="SGST Rate">{selectedConfig.sgstRate}%</Descriptions.Item>
             <Descriptions.Item label="IGST Rate">{selectedConfig.igstRate}%</Descriptions.Item>
             <Descriptions.Item label="Cess Rate">{selectedConfig.cessRate}%</Descriptions.Item>
             <Descriptions.Item label="HSN Code">{selectedConfig.hsnCode || '-'}</Descriptions.Item>
             <Descriptions.Item label="SAC Code">{selectedConfig.sacCode || '-'}</Descriptions.Item>
-            <Descriptions.Item label="Reverse Charge">
-              <Badge status={selectedConfig.isReverseCharge ? 'error' : 'success'} 
-                     text={selectedConfig.isReverseCharge ? 'Yes' : 'No'} />
-            </Descriptions.Item>
-            <Descriptions.Item label="E-Way Bill Required">
-              <Badge status={selectedConfig.requiresEwayBill ? 'processing' : 'default'} 
-                     text={selectedConfig.requiresEwayBill ? 'Yes' : 'No'} />
-            </Descriptions.Item>
-            <Descriptions.Item label="E-Invoice Required">
-              <Badge status={selectedConfig.requiresEInvoice ? 'processing' : 'default'} 
-                     text={selectedConfig.requiresEInvoice ? 'Yes' : 'No'} />
+            <Descriptions.Item label="Effective From">{selectedConfig.effectiveFrom}</Descriptions.Item>
+            <Descriptions.Item label="Is Default">
+              <Badge status={selectedConfig.isDefault ? 'success' : 'default'} 
+                     text={selectedConfig.isDefault ? 'Yes' : 'No'} />
             </Descriptions.Item>
             <Descriptions.Item label="Status">
               <Badge status={selectedConfig.isActive ? 'success' : 'error'} 

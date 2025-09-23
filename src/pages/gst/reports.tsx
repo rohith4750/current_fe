@@ -106,17 +106,14 @@ const GSTReports: React.FC = () => {
       console.error('Failed to generate GSTR-1 report:', error);
       // Load mock data for development
       const mockData: Gstr1Report = {
-        period: {
-          startDate: dateRange[0].format('YYYY-MM-DD'),
-          endDate: dateRange[1].format('YYYY-MM-DD')
-        },
-        totalBills: 150,
-        totalTaxableAmount: 500000.00,
-        totalCgstAmount: 45000.00,
-        totalSgstAmount: 45000.00,
-        totalIgstAmount: 0.00,
-        totalCessAmount: 0.00,
-        b2bTransactions: [
+        id: 'gstr1-mock-1',
+        period: `${dateRange[0].format('YYYY-MM-DD')} to ${dateRange[1].format('YYYY-MM-DD')}`,
+        totalInvoices: 150,
+        totalTaxableValue: 500000.00,
+        totalGstAmount: 90000.00,
+        status: 'draft',
+        data: {
+          b2bTransactions: [
           {
             billNumber: 'BILL001',
             billDate: '2024-01-15',
@@ -151,6 +148,7 @@ const GSTReports: React.FC = () => {
             totalGstAmount: 45000.00
           }
         ]
+        }
       };
       setReportData(mockData);
       setSelectedReport(mockData);
@@ -176,23 +174,26 @@ const GSTReports: React.FC = () => {
       console.error('Failed to generate GSTR-3B report:', error);
       // Load mock data for development
       const mockData: Gstr3bReport = {
-        period: {
-          startDate: dateRange[0].format('YYYY-MM-DD'),
-          endDate: dateRange[1].format('YYYY-MM-DD')
-        },
-        outwardSupplies: {
-          totalTaxableValue: 500000.00,
-          totalGst: 90000.00,
-          totalCess: 0.00,
-          b2b: 100,
-          b2c: 40,
-          export: 5,
-          sez: 3,
-          reverseCharge: 2
-        },
-        inwardSupplies: {
-          totalTaxableValue: 200000.00,
-          totalGst: 36000.00,
+        id: 'gstr3b-mock-1',
+        period: `${dateRange[0].format('YYYY-MM-DD')} to ${dateRange[1].format('YYYY-MM-DD')}`,
+        totalTaxLiability: 90000.00,
+        totalTaxPaid: 36000.00,
+        balance: 54000.00,
+        status: 'draft',
+        data: {
+          outwardSupplies: {
+            totalTaxableValue: 500000.00,
+            totalGst: 90000.00,
+            totalCess: 0.00,
+            b2b: 100,
+            b2c: 40,
+            export: 5,
+            sez: 3,
+            reverseCharge: 2
+          },
+          inwardSupplies: {
+            totalTaxableValue: 200000.00,
+            totalGst: 36000.00,
           totalCess: 0.00
         },
         taxLiability: {
@@ -205,6 +206,7 @@ const GSTReports: React.FC = () => {
           eInvoicesGenerated: 120,
           eWayBillsGenerated: 80,
           reverseChargeBills: 2
+        }
         }
       };
       setReportData(mockData);
@@ -220,7 +222,7 @@ const GSTReports: React.FC = () => {
     try {
       setLoading(true);
       
-      const response = await gstService.generateGstr9Report(selectedYear);
+      const response = await gstService.generateGstr9Report(selectedYear.toString());
       setReportData(response);
       setSelectedReport(response);
       setReportModalVisible(true);
@@ -229,11 +231,17 @@ const GSTReports: React.FC = () => {
       console.error('Failed to generate GSTR-9 report:', error);
       // Load mock data for development
       const mockData: Gstr9Report = {
-        year: selectedYear,
-        period: {
-          startDate: `${selectedYear}-01-01`,
-          endDate: `${selectedYear}-12-31`
-        },
+        id: 'gstr9-mock-1',
+        year: selectedYear.toString(),
+        totalTurnover: 1000000.00,
+        totalTaxLiability: 180000.00,
+        totalTaxPaid: 180000.00,
+        status: 'draft',
+        data: {
+          period: {
+            startDate: `${selectedYear}-01-01`,
+            endDate: `${selectedYear}-12-31`
+          },
         summary: {
           totalOutwardSupplies: 1800,
           totalInwardSupplies: 800,
@@ -253,6 +261,7 @@ const GSTReports: React.FC = () => {
             gstr3bTotal: 6000000.00,
             variance: 0.00
           }
+        }
         }
       };
       setReportData(mockData);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   Tabs,
@@ -8,7 +8,8 @@ import {
   Statistic,
   Alert,
   Space,
-  Button
+  Button,
+  Spin
 } from 'antd';
 import {
   SettingOutlined,
@@ -19,6 +20,8 @@ import {
   DollarOutlined,
   PercentageOutlined
 } from '@ant-design/icons';
+import { useGSTCalculationEnhanced } from '../../hooks/useGSTCalculationEnhanced';
+import { gstService } from '../../services/gst-service';
 import GSTConfigurationPage from './configuration';
 import GSTCalculator from './calculator';
 import GSTReportsPage from './reports';
@@ -28,16 +31,73 @@ const { TabPane } = Tabs;
 
 const GSTManagement: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
-
-  const gstStats = {
-    totalConfigurations: 3,
-    activeConfigurations: 3,
+  const [gstStats, setGstStats] = useState({
+    totalConfigurations: 0,
+    activeConfigurations: 0,
     defaultState: 'Maharashtra',
-    businessGstin: '27AAPFU0939F1Z5',
-    totalSales: 3330000,
-    totalGst: 599400,
-    pendingReturns: 1
-  };
+    businessGstin: '',
+    totalSales: 0,
+    totalGst: 0,
+    pendingReturns: 0,
+    loading: true
+  });
+
+  const { gstConfigs } = useGSTCalculationEnhanced();
+
+  // Load GST statistics from backend
+  useEffect(() => {
+    const loadGSTStats = async () => {
+      try {
+        console.log('🔄 Loading GST statistics from backend...');
+        
+        // Load GST configurations
+        const configs = await gstService.getGSTConfigsEnhanced();
+        const activeConfigs = configs.filter(config => config.isActive);
+        
+        // Get business information (this would come from settings/business API)
+        const businessInfo = {
+          defaultState: 'Maharashtra', // This should come from business settings
+          businessGstin: '27AAPFU0939F1Z5', // This should come from business settings
+        };
+
+        // Get sales and GST data (this would come from reports/sales API)
+        let salesData = {
+          totalSales: 0,
+          totalGst: 0,
+          pendingReturns: 0
+        };
+        
+        try {
+          salesData = await (gstService as any).getGSTStats();
+        } catch (error) {
+          console.warn('GST stats API not available, using default values');
+        }
+
+        setGstStats({
+          totalConfigurations: configs.length,
+          activeConfigurations: activeConfigs.length,
+          defaultState: businessInfo.defaultState,
+          businessGstin: businessInfo.businessGstin,
+          totalSales: salesData.totalSales,
+          totalGst: salesData.totalGst,
+          pendingReturns: salesData.pendingReturns,
+          loading: false
+        });
+
+        console.log('✅ GST statistics loaded successfully:', {
+          totalConfigurations: configs.length,
+          activeConfigurations: activeConfigs.length,
+          totalSales: salesData.totalSales,
+          totalGst: salesData.totalGst
+        });
+      } catch (error) {
+        console.error('❌ Failed to load GST statistics:', error);
+        setGstStats(prev => ({ ...prev, loading: false }));
+      }
+    };
+
+    loadGSTStats();
+  }, []);
 
   return (
     <div style={{ padding: '24px' }}>
@@ -69,9 +129,10 @@ const GSTManagement: React.FC = () => {
                 <Card>
                   <Statistic
                     title="Total Configurations"
-                    value={gstStats.totalConfigurations}
+                    value={gstStats.loading ? 0 : gstStats.totalConfigurations}
                     prefix={<SettingOutlined />}
                     valueStyle={{ color: '#1890ff' }}
+                    loading={gstStats.loading}
                   />
                 </Card>
               </Col>
@@ -79,9 +140,10 @@ const GSTManagement: React.FC = () => {
                 <Card>
                   <Statistic
                     title="Active Configurations"
-                    value={gstStats.activeConfigurations}
+                    value={gstStats.loading ? 0 : gstStats.activeConfigurations}
                     prefix={<CheckCircleOutlined />}
                     valueStyle={{ color: '#52c41a' }}
+                    loading={gstStats.loading}
                   />
                 </Card>
               </Col>
@@ -89,10 +151,11 @@ const GSTManagement: React.FC = () => {
                 <Card>
                   <Statistic
                     title="Total Sales (Period)"
-                    value={gstStats.totalSales}
+                    value={gstStats.loading ? 0 : gstStats.totalSales}
                     prefix="₹"
                     precision={0}
                     valueStyle={{ color: '#fa8c16' }}
+                    loading={gstStats.loading}
                   />
                 </Card>
               </Col>
@@ -100,10 +163,11 @@ const GSTManagement: React.FC = () => {
                 <Card>
                   <Statistic
                     title="Total GST Collected"
-                    value={gstStats.totalGst}
+                    value={gstStats.loading ? 0 : gstStats.totalGst}
                     prefix="₹"
                     precision={0}
                     valueStyle={{ color: '#722ed1' }}
+                    loading={gstStats.loading}
                   />
                 </Card>
               </Col>
@@ -129,7 +193,30 @@ const GSTManagement: React.FC = () => {
                       <div style={{ marginBottom: 16 }}>
                         <Text strong>GST Rate Structure:</Text>
                         <br />
-                        <Text>CGST: 9% | SGST: 9% | IGST: 18%</Text>
+                        <Text>
+                          {gstStats.loading ? (
+                            <Spin size="small" />
+                          ) : (
+                            gstConfigs.length > 0 ? (
+                              gstConfigs.map((config, index) => {
+                                const rate = config.gstType === 'cgst_sgst' 
+                                  ? `${config.cgstRate + config.sgstRate}%` 
+                                  : `${config.igstRate}%`;
+                                return (
+                                  <span key={config.id}>
+                                    {config.gstType === 'cgst_sgst' 
+                                      ? `CGST: ${config.cgstRate}% | SGST: ${config.sgstRate}%` 
+                                      : `IGST: ${config.igstRate}%`
+                                    }
+                                    {index < gstConfigs.length - 1 ? ' | ' : ''}
+                                  </span>
+                                );
+                              })
+                            ) : (
+                              'No configurations available'
+                            )
+                          )}
+                        </Text>
                       </div>
                       <div>
                         <Text strong>Compliance Status:</Text>

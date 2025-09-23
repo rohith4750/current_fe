@@ -235,7 +235,9 @@ const Bills: React.FC = () => {
 
   // Filtered bills
   const filteredBills = useMemo(() => {
+    console.log('🔍 Filtering bills, bills state:', bills);
     let filtered = bills || [];
+    console.log('🔍 Filtered array:', filtered);
     
     if (searchQuery) {
       filtered = filtered.filter(bill => 
@@ -312,10 +314,10 @@ const Bills: React.FC = () => {
         cgstAmount,
         sgstAmount,
         igstAmount: 0,
-        cessAmount: 0,
         totalAmount,
         paidAmount: totalAmount,
         balanceAmount: 0,
+        paymentStatus: 'completed',
         status: 'paid',
         isGstInvoice: true,
         items: items.map((item: any, index: number) => ({
@@ -344,6 +346,7 @@ const Bills: React.FC = () => {
         customerName: values.customerName,
         customerPhone: values.customerPhone,
         paymentMode: values.paymentMode,
+        paymentStatus: 'completed',
         items: items,
         discountAmount: values.discountAmount || 0
       });
@@ -531,14 +534,14 @@ const Bills: React.FC = () => {
 
         {/* Bills Table */}
         <Table
-          dataSource={filteredBills}
+          dataSource={filteredBills || []}
           columns={columns}
-          rowKey="id"
+          rowKey={(record) => record.id || `bill-${record.billNumber || Date.now()}`}
           loading={loadingBills}
           pagination={{
             current: page,
             pageSize: rowsPerPage,
-            total: filteredBills.length,
+            total: (filteredBills || []).length,
             onChange: (page) => setPage(page),
             showSizeChanger: true,
             showQuickJumper: true,
@@ -871,8 +874,8 @@ const Bills: React.FC = () => {
             <Divider />
             
             <div style={{ marginBottom: 16 }}>
-              {selectedBillForPrint.items.map((item, index) => (
-                <Row key={index} justify="space-between" style={{ marginBottom: 8 }}>
+              {(selectedBillForPrint.items || []).map((item, index) => (
+                <Row key={item.id || `print-item-${index}`} justify="space-between" style={{ marginBottom: 8 }}>
                   <Col span={12}>
                     <Text>{item.stockItem?.name || 'Unknown Item'}</Text>
                   </Col>

@@ -1,8 +1,9 @@
 import api from './api';
-import { 
-  DashboardData, 
-  DashboardSummary, 
-  RecentBill, 
+import {
+  DashboardData,
+  DashboardSummary,
+  DashboardSummaryEnhanced,
+  RecentBill,
   TopProduct, 
   MonthlySale,
   LowStockAlertsData,
@@ -15,6 +16,42 @@ export const dashboardService = {
   getDashboardData: async (): Promise<DashboardData> => {
     const response = await api.get('/dashboard');
     return response.data;
+  },
+
+  // Get enhanced dashboard summary
+  getDashboardSummaryEnhanced: async (): Promise<DashboardSummaryEnhanced> => {
+    try {
+      const response = await api.get('/dashboard/summary/enhanced');
+      return response.data;
+    } catch (error) {
+      console.error('Failed to get enhanced dashboard summary:', error);
+      // Return mock data for development
+      return {
+        totalSales: 0,
+        totalBills: 0,
+        pendingBills: 0,
+        totalCustomers: 0,
+        lowStockProducts: 0,
+        today: {
+          sales: 0,
+          bills: 0,
+          customers: 0
+        },
+        month: {
+          sales: 0,
+          count: 0
+        },
+        year: {
+          sales: 0,
+          count: 0
+        },
+        pendingPayments: {
+          count: 0,
+          amount: 0
+        },
+        totalProducts: 0
+      };
+    }
   },
 
   // Get dashboard overview - matches /overview endpoint
@@ -72,9 +109,8 @@ export const dashboardService = {
       // Fallback to a mock response if the endpoint doesn't exist
       console.warn('Low-stock endpoint not available, returning mock data');
       return {
-        lowStockItems: [],
-        totalLowStockItems: 0,
-        criticalStockItems: 0
+        items: [],
+        totalAlerts: 0
       };
     }
   },
@@ -90,10 +126,9 @@ export const dashboardService = {
       console.warn('Customers analytics endpoint not available, returning mock data');
       return {
         totalCustomers: 0,
+        newCustomers: 0,
         activeCustomers: 0,
-        newCustomersThisMonth: 0,
-        topCustomers: [],
-        customerGrowth: 0
+        topCustomers: []
       };
     }
   },
@@ -108,12 +143,11 @@ export const dashboardService = {
       // Fallback to a mock response if the endpoint doesn't exist
       console.warn('Stock analytics endpoint not available, returning mock data');
       return {
-        totalStockItems: 0,
-        totalStockValue: 0,
+        totalItems: 0,
         lowStockItems: 0,
         outOfStockItems: 0,
-        stockMovements: [],
-        categoryBreakdown: []
+        totalStockValue: 0,
+        topMovingItems: []
       };
     }
   },

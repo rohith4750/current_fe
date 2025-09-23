@@ -215,7 +215,7 @@ const NotificationCenter: React.FC = () => {
       width: 120,
       render: (_: any, record: Notification) => (
         <Space>
-          {record.status !== 'READ' && (
+          {record.status !== 'read' && (
             <Tooltip title="Mark as read">
               <Button
                 type="text"
@@ -344,7 +344,7 @@ const NotificationCenter: React.FC = () => {
           <Card>
             <Statistic
               title="Read"
-              value={state.stats?.read || 0}
+              value={state.stats ? state.stats.total - state.stats.unread : 0}
               prefix={<CheckOutlined />}
               valueStyle={{ color: '#10b981' }}
             />
@@ -354,7 +354,7 @@ const NotificationCenter: React.FC = () => {
           <Card>
             <Statistic
               title="Pending"
-              value={state.stats?.pending || 0}
+              value={state.stats?.unread || 0}
               prefix={<BellOutlined />}
               valueStyle={{ color: '#8b5cf6' }}
             />
